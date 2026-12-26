@@ -12,6 +12,7 @@ import {
   blank,
   data,
   config,
+  deleteCheckpoint,
   localOnly,
   mediaPorts,
   hasTunnel,
@@ -150,6 +151,7 @@ for (const name of new Set(
   }
 }
 function persist(r: Room) {
+  if (rooms.get(r.id) !== r) return
   const {
     clients,
     notify,
@@ -190,6 +192,7 @@ setInterval(() => {
 // Every command rechecks the deadline in case the process was asleep.
 const ballotTimers = new WeakMap<Room, { end: number; handle: NodeJS.Timeout }>()
 function watchVote(r: Room) {
+  if (rooms.get(r.id) !== r) return false
   const old = ballotTimers.get(r)
   const end = r.game.phase === 'VOTE' ? r.game.timer.end : 0
   if (old && (old.end !== end || end <= Date.now())) {
@@ -347,6 +350,40 @@ function newGame(r: Room) {
   r.notify()
   void lk.sync(r, true)
 }
+// Closing the table is terminal. Unlike newGame it cannot be undone by a
+// rejoin, a ballot timeout, a delayed media callback or a server restart.
+function closeGame(id: string) {
+  try {
+    deleteCheckpoint(id)
+  } catch {
+    throw Error('Не вдалося видалити збереження. Перевірте права доступу до теки даних.')
+  }
+  catalog.delete(id)
+  // Guests can be checking their camera without having taken a seat yet.
+  const previews = io.in('preview:' + id)
+  previews.emit('roomClosed')
+  previews.disconnectSockets(true)
+  const r = rooms.get(id)
+  if (r) {
+    rooms.delete(id)
+    clearTimeout(ballotTimers.get(r)?.handle)
+    ballotTimers.delete(r)
+    r.invites.clear()
+    for (const [socket, member] of r.clients) {
+      r.clients.delete(socket)
+      release(member)
+      socket.emit('roomClosed')
+      socket.disconnect(true)
+    }
+    void lk.closeRoom(r)
+  }
+  try {
+    if (read('latest', '') === id) save('latest', '')
+  } catch {
+    // latest is only a hint. The wizard always resolves it against the catalog.
+    console.error('Could not reset the recent room pointer')
+  }
+}
 function release(member: Connection) {
   const ticket = lk.tickets.get(member.ticket)
   lk.tickets.delete(member.ticket)
@@ -379,6 +416,7 @@ const command = z.object({
 })
 io.on('connection', (sock) => {
   let current: Room | undefined,
+    preview: string | undefined,
     allowance = 50,
     windowStart = Date.now()
   // Only disclose the shape of the preview to an invited guest. No seat or media ticket.
@@ -386,8 +424,16 @@ io.on('connection', (sock) => {
     if (current || typeof ack !== 'function') return
     const request = join.pick({ id: true, invite: true }).safeParse(payload)
     if (!request.success) return
-    const r = rooms.get(request.data.id)
-    if (r && (!r.guestKey || r.guestKey === request.data.invite)) ack(r.settings.cardLayout)
+    const { id, invite } = request.data
+    const r = rooms.get(id)
+    if (!r && !catalog.has(id)) {
+      sock.emit('roomClosed')
+      return sock.disconnect(true)
+    }
+    if (r?.guestKey && r.guestKey !== invite) return
+    preview = 'preview:' + id
+    void sock.join(preview)
+    if (r) ack(r.settings.cardLayout)
   })
   sock.on('join', (payload, ack) => {
     if (current || typeof ack !== 'function') return
@@ -471,6 +517,7 @@ io.on('connection', (sock) => {
       r.invites.delete(seat)
       for (const [old, m] of r.clients) if (m.seat === seat) old.disconnect(true)
       const ticket = secret()
+      if (preview) void sock.leave(preview)
       current = r
       r.clients.set(sock, { seat, user, codecs, ticket })
       lk.tickets.set(ticket, { room: r, seat: mediaSeat(r.game, seat) })
@@ -584,6 +631,10 @@ io.on('connection', (sock) => {
         check(me === 0 && a.value === true)
         rotateGuests(r)
         return
+      }
+      if (a.type === 'closeGame') {
+        check(me === 0 && a.value === true)
+        return closeGame(r.id)
       }
       if (a.type === 'newGame') {
         check(me === 0 && r.game.phase === 'GAME_OVER' && a.value === true)
@@ -874,11 +925,12 @@ app.get('/api/setup', async (req) => {
   } catch {
     issues.push('Список останніх ігор відновлено з файлів кімнат.')
   }
+  // Listing all saved games must not hydrate every game log and start its timers.
   const saved = [...catalog.values()]
     .sort((a, b) => b.at - a.at)
-    .slice(0, 10)
-    .map((x) => ({ ...x, ...links(room(x.id), 'http://' + req.headers.host) }))
-  const recent = saved.find((x) => x.id === id) ?? saved[0]
+    .map((x) => ({ ...x, online: rooms.get(x.id)?.clients.size ?? 0 }))
+  const last = saved.find((x) => x.id === id) ?? saved[0]
+  const recent = last && { ...last, ...links(room(last.id), 'http://' + req.headers.host) }
   return {
     live,
     url: publicUrl,
@@ -896,6 +948,20 @@ app.get('/api/setup', async (req) => {
     recent,
     saved,
   }
+})
+app.post('/api/delete-game', async (req, reply) => {
+  const parsed = z
+    .object({ id: z.string().regex(/^[a-f0-9]{12}$/), confirm: z.literal(true) })
+    .safeParse(req.body)
+  if (!parsed.success) return reply.code(400).send({ error: 'Підтвердьте видалення партії.' })
+  const { id } = parsed.data
+  if (!catalog.has(id)) return reply.code(404).send({ error: 'Кімнату не знайдено.' })
+  try {
+    closeGame(id)
+  } catch (e) {
+    return reply.code(503).send({ error: (e as Error).message })
+  }
+  return { ok: true }
 })
 app.post('/api/network', async (req, reply) => {
   if (!hasTunnel && req.body === 'quick') return reply.code(409).send({ error: 'Тунель вимкнено' })

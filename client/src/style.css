@@ -1898,6 +1898,35 @@ button.off:hover:enabled {
   padding: 10px;
   white-space: normal;
 }
+.saved-games .saved-list {
+  max-height: min(50dvh, 480px);
+  overflow-y: auto;
+  padding: 2px;
+  margin-block: 6px;
+}
+.saved-games .saved-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+.saved-games .saved-row button {
+  margin: 4px 0;
+}
+.saved-games .saved-row button:first-child {
+  justify-content: space-between;
+  text-align: left;
+}
+.saved-games .saved-row small {
+  display: block;
+  color: #c4c3ce;
+  margin-top: 4px;
+  font-weight: 500;
+}
+.saved-games .danger {
+  min-height: 44px;
+  min-width: 44px;
+}
 .saved-games summary,
 .frame-settings summary {
   cursor: pointer;

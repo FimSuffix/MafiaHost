@@ -266,6 +266,51 @@ function Suspicion({ v, seat, act }: { v: View; seat: number; act: Act }) {
     </span>
   )
 }
+// Animate only a transition observed at this seat, never an initial snapshot
+// (rejoin, manual restore, or a demo chapter opened after the night).
+function useDeparture(p: Person, v: View, enabled: boolean) {
+  const tile = useRef<HTMLDivElement>(null)
+  const [exit, setExit] = useState<{
+    status: Person['status']
+    stage?: 'wait' | 'shot' | 'depart'
+  }>({ status: p.status })
+  if (exit.status !== p.status || (!enabled && exit.stage)) {
+    const left = enabled && exit.status === 'ALIVE' && !alive(p)
+    const shot = p.status === 'ELIMINATED_NIGHT' && v.sunrise?.victims.includes(p.seat)
+    setExit({ status: p.status, stage: left ? (shot ? 'shot' : 'wait') : undefined })
+  }
+  useLayoutEffect(() => {
+    const card = tile.current
+    const root = card?.closest<HTMLElement>('.stage')
+    if (!card || !root || !exit.stage) return
+    if (exit.stage === 'depart') {
+      if (exit.status === 'ELIMINATED_VOTE') return playEffect(card, 'seal')
+      if (exit.status === 'ELIMINATED_NIGHT') return playEffect(card, 'loss')
+      return
+    }
+    const depart = () => setExit({ status: exit.status, stage: 'depart' })
+    let stop: (() => void) | undefined
+    const cancel = afterLayout(
+      root,
+      () => {
+        // Sunrise never identifies which attacker was responsible.
+        if (exit.stage === 'shot') stop = playEffect(card, 'shot', depart)
+        else depart()
+      },
+      810,
+    )
+    return () => {
+      cancel()
+      stop?.()
+    }
+  }, [exit])
+  return {
+    tile,
+    shooting: exit.stage === 'shot',
+    departing: exit.stage === 'depart' ? '№' + p.seat + ' · ' + tr(statuses[p.status]) : undefined,
+  }
+}
+
 function Tile({
   lite,
   v,
@@ -388,6 +433,8 @@ function Tile({
   const negativeRole =
     negative?.phase === 'DON' ? 'sheriff' : negative?.phase === 'DOCTOR_CHECK' ? 'maniac' : 'mafia'
   const animate = !lite && v.settings.effects
+  const { tile, shooting, departing } = useDeparture(p, v, animate && !final && v.phase !== 'LOBBY')
+  const showExit = out && !live && !final && !shooting
   const reveal = obs && onAirRoles(v.phase, v.settings) && p.role
   const frameRole = known ?? p.role ?? (notes && mark && mark in roles ? (mark as Role) : undefined)
   const selectable = pick || (nominate && !nominationTaken(v, p.seat)) || tieBreak
@@ -404,7 +451,9 @@ function Tile({
       v.outcome?.decide)
   return (
     <div
+      ref={tile}
       data-seat={p.seat}
+      data-awaiting-shot={shooting || undefined}
       data-fade={animate || undefined}
       data-role={frameRole}
       data-action={!frameRole && !final ? visits[0]?.phase : undefined}
@@ -421,7 +470,7 @@ function Tile({
         v.speaker === p.seat && !host ? 'speaker' : '',
         pending ? 'proposed' : selected ? 'targeted' : '',
         host ? 'presenter' : '',
-        out && !live && !final ? 'departed' : '',
+        showExit ? 'departed' : '',
         live && !final ? 'streamer' : '',
         frameRole ? 'identity' : visits.length && !final ? 'visited' : '',
         p.mic && peer?.isSpeaking ? 'speaking' : '',
@@ -452,14 +501,14 @@ function Tile({
           aria-label={v.phase === 'DEAL' ? tr('Перетягнути роль') : tr('Перетягнути гравця')}
         />
       )}
-      {out && !live && !final ? (
-        <div key={p.status} className="farewell" data-cause={p.status}>
+      {showExit ? (
+        <div key={p.status} className="farewell" data-cause={p.status} data-departing={departing}>
           <div className="seal">
             <Icon />
           </div>
           <strong>{tr(statuses[p.status])}</strong>
         </div>
-      ) : !p.visible ? (
+      ) : !p.visible && !shooting ? (
         <Moon className="placeholder" />
       ) : (
         <>
@@ -471,18 +520,27 @@ function Tile({
             <div className="final-portrait" data-private>
               <Art seat={p.seat} role={p.role} v={v} />
             </div>
+          ) : shooting ? (
+            <div className="sunrise-back" aria-hidden="true">
+              <UserRound />
+            </div>
           ) : !p.camera ? (
             <VideoOff className="placeholder" />
           ) : (
             <UserRound className="placeholder" />
           )}
-          {p.camera && (
-            <Camera final={final && !host} p={peer} frame={v.frames?.[p.mediaSeat ?? p.seat]} />
+          {(p.camera || shooting) && (
+            <Camera
+              hold={shooting && !p.camera}
+              final={final && !host}
+              p={peer}
+              frame={v.frames?.[p.mediaSeat ?? p.seat]}
+            />
           )}
         </>
       )}
-      {live && !final && (
-        <strong className="on-air">
+      {live && !final && !shooting && (
+        <strong className="on-air" data-departing={departing}>
           {tr(statuses[p.status])}
           {obs && p.seat === v.streamer ? tr(' · В ефірі') : ''}
         </strong>
@@ -797,23 +855,9 @@ export function Grid({
   who: number
   choose: (seat: number) => void
 }) {
-  // Resolve departures against the settled roster, without replaying on socket ticks.
   const stage = useRef<HTMLDivElement>(null)
-  const previous = useRef(v.players)
-  const departures = useRef(new Map<number, string>())
   const revealCheck = useCardFX(v, stage, !lite && v.settings.effects)
   const effects = !lite && v.settings.effects && !inDiscussion(v) && v.phase !== 'LOBBY'
-  const arrangement = v.players.map((p) => p.seat + (alive(p) ? '+' : '-')).join()
-  useLayoutEffect(() => {
-    const old = previous.current
-    previous.current = v.players
-    if (!effects) return departures.current.clear()
-    for (const p of v.players) {
-      if (alive(p)) departures.current.delete(p.seat)
-      else if (old.some((o) => o.seat === p.seat && alive(o)))
-        departures.current.set(p.seat, '№' + p.seat + ' · ' + tr(statuses[p.status]))
-    }
-  }, [v.players, effects])
   const { hover, gestures } = useSeatDrag(v, act)
   const [markAt, openMark] = useState(0)
   const selected = v.players.find((p) => p.seat === markAt && alive(p))
@@ -892,44 +936,6 @@ export function Grid({
   const others = people.filter((p) => !focus.includes(p.seat))
   const packed = v.user !== 'host' && focus.length === 1 && others.length + 1 === people.length
   const ordered = packed ? [people.find((p) => p.seat === focus[0])!, ...others] : people
-  useLayoutEffect(() => {
-    if (!effects || !departures.current.size) return
-    const pending: Element[] = []
-    for (const seat of departures.current.keys()) {
-      if (!v.sunrise?.victims.includes(seat)) continue
-      const exit = stage.current?.querySelector('[data-seat="' + seat + '"] .farewell')
-      if (exit) {
-        pending.push(exit)
-        exit.setAttribute('data-awaiting-shot', '')
-      }
-    }
-    const show = () => {
-      for (const exit of pending) exit.removeAttribute('data-awaiting-shot')
-      for (const [seat, label] of departures.current) {
-        const exit = stage.current?.querySelector('[data-seat="' + seat + '"] :is(.farewell, .on-air)')
-        const tile = exit?.parentElement
-        if (!tile || !exit) continue
-        const cause = exit.getAttribute('data-cause')
-        const depart = () => {
-          if (!exit.isConnected || tile.closest('[data-lite]')) return
-          exit.setAttribute('data-departing', label)
-          if (cause === 'ELIMINATED_VOTE' || cause === 'ELIMINATED_NIGHT')
-            playEffect(tile, cause === 'ELIMINATED_VOTE' ? 'seal' : 'loss')
-        }
-        // The public sunrise carries seats only. Both attackers look identical.
-        if (v.sunrise?.victims.includes(seat)) playEffect(tile, 'shot', depart)
-        else depart()
-      }
-      departures.current.clear()
-    }
-    if (stage.current) {
-      const cancel = afterLayout(stage.current, show, 810)
-      return () => {
-        cancel()
-        for (const exit of pending) exit.removeAttribute('data-awaiting-shot')
-      }
-    }
-  }, [arrangement, v.phase, v.speaker, packed, effects])
   if (v.user === 'broadcast' && v.settings.obsNight && v.meeting && v.actors.length)
     return <Introduction key={v.phase} v={v} tile={tile} />
   return (

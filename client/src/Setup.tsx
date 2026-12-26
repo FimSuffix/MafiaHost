@@ -22,6 +22,7 @@ import {
   RefreshCw,
   Server,
   SlidersHorizontal,
+  Trash2,
   Users,
   Video,
   QrCode,
@@ -311,6 +312,7 @@ export default function Setup() {
     copy('')
   }, [links?.play, links?.host])
   const [restore, setRestore] = useState(false)
+  const [rolesOpen, setRolesOpen] = useState(false)
   const custom = useRef<Settings | undefined>(undefined)
   function selectFormat(index: number) {
     if (s.preset === customFormat) custom.current = s
@@ -378,6 +380,50 @@ export default function Setup() {
   const validRoles =
     civilians >= 0 && s.roles.mafia + s.roles.don >= 1 && 2 * (s.roles.mafia + s.roles.don) < s.seats
   const valid = validRoles && validTime
+  useEffect(() => {
+    if (!validRoles) setRolesOpen(true)
+  }, [validRoles])
+  useEffect(() => {
+    // A host in a different tab may have ended the room.
+    if (step !== 0 || busy || !ready) return
+    let active = true
+    const reload = () =>
+      void api('setup')
+        .then((value) => {
+          if (active) health(value)
+        })
+        .catch(() => {})
+    window.addEventListener('focus', reload)
+    return () => {
+      active = false
+      window.removeEventListener('focus', reload)
+    }
+  }, [step, busy, ready])
+  function openSaved(id: string) {
+    void run(async () => {
+      const access = await api('host-access', { id, action: 'status' })
+      link(access.links)
+      go(2)
+    })
+  }
+  function deleteSaved(id: string) {
+    if (
+      !window.confirm(
+        tr('Видалити збережену партію ') +
+          id +
+          '?\n\n' +
+          tr(
+            'Усіх учасників і OBS буде від’єднано. Посилання перестануть діяти. Відновити партію буде неможливо.',
+          ),
+      )
+    )
+      return
+    void run(async () => {
+      await api('delete-game', { id, confirm: true })
+      if (links?.id === id) link(undefined)
+      health(await api('setup'))
+    })
+  }
   function next() {
     if (step === 1)
       void run(async () => {
@@ -694,25 +740,38 @@ export default function Setup() {
                   {tr('Збережені партії · ')}
                   {h.saved.length}
                 </summary>
-                {h.saved.map((game) => (
-                  <button
-                    key={game.id}
-                    disabled={busy || !ready}
-                    onClick={() => {
-                      link(game)
-                      go(2)
-                    }}
-                  >
-                    {game.at
-                      ? new Date(game.at).toLocaleString(locale === 'en' ? 'en-GB' : 'uk-UA')
-                      : game.id}{' '}
-                    · {game.count} {tr('гравців ·')}{' '}
-                    {game.phase === 'LOBBY'
-                      ? tr('Лобі')
-                      : tr('День ') + game.day + ' · ' + tr(phases[game.phase])}{' '}
-                    <ArrowRight />
-                  </button>
-                ))}
+                <div className="saved-list">
+                  {h.saved.map((game) => (
+                    <div key={game.id} className="saved-row">
+                      <button disabled={busy || !ready} onClick={() => openSaved(game.id)}>
+                        <span>
+                          {game.at
+                            ? new Date(game.at).toLocaleString(locale === 'en' ? 'en-GB' : 'uk-UA')
+                            : game.id}
+                          {' · '}
+                          {game.count} {tr('гравців ·')}{' '}
+                          {game.phase === 'LOBBY'
+                            ? tr('Лобі')
+                            : tr('День ') + game.day + ' · ' + tr(phases[game.phase])}
+                          <small>
+                            {game.id}
+                            {game.online > 0 && ' · ' + tr('Підключено · ') + game.online}
+                          </small>
+                        </span>
+                        <ArrowRight />
+                      </button>
+                      <button
+                        className="danger"
+                        disabled={busy}
+                        title={tr('Видалити партію')}
+                        aria-label={tr('Видалити збережену партію ') + game.id}
+                        onClick={() => deleteSaved(game.id)}
+                      >
+                        <Trash2 />
+                      </button>
+                    </div>
+                  ))}
+                </div>
                 <small>
                   {tr(
                     'Після перезапуску промова повернеться на паузі. Час голосування продовжує спливати. Якщо адреса змінилася, у пульті відкрийте картку відсутнього гравця й скопіюйте приватне посилання.',
@@ -724,10 +783,7 @@ export default function Setup() {
               <button
                 className="resume"
                 disabled={busy || !ready}
-                onClick={() => {
-                  link(h.recent)
-                  go(2)
-                }}
+                onClick={() => openSaved(h.recent!.id)}
               >
                 {tr('Повернутися до кімнати ')}
                 {h.recent.id} <ArrowRight />
@@ -856,7 +912,11 @@ export default function Setup() {
                 )}
               </div>
             )}
-            <details open={!validRoles}>
+            <details
+              className="role-config"
+              open={rolesOpen}
+              onToggle={(e) => setRolesOpen(e.currentTarget.open)}
+            >
               <summary>
                 <Users />
                 {tr('Склад ролей ')}
@@ -1083,6 +1143,11 @@ export default function Setup() {
               key={links.id}
               id={links.id}
               onLinks={link}
+              onClosed={() => {
+                show('')
+                link(undefined)
+                navigate(0)
+              }}
               onReturn={(host) => {
                 location.href = host
               }}

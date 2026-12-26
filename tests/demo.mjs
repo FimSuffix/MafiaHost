@@ -25,6 +25,24 @@ try {
   const seat = page.getByLabel('Дивитися як')
   await page.locator('.demo-table .tile[data-seat="1"]').waitFor()
   assert.equal(await chapter.locator('option').count(), 16)
+  for (const select of [chapter, seat]) {
+    await select.focus()
+    assert.deepEqual(
+      await select.evaluate((el) => [
+        getComputedStyle(el).outlineStyle,
+        getComputedStyle(el.parentElement).outlineStyle,
+      ]),
+      ['none', 'solid'],
+    )
+  }
+  await chapter.selectOption('wake')
+  await page.locator('.demo-next').click()
+  const shot = page.locator('.tile[data-impact="shot"]')
+  await shot.locator('.sitter').waitFor({ timeout: 12000 })
+  assert.equal(await shot.locator('.farewell').count(), 0)
+  await page
+    .locator('.tile[data-impact="loss"] .farewell[data-cause="ELIMINATED_NIGHT"]')
+    .waitFor({ timeout: 12000 })
   await chapter.selectOption('speech')
   await page.locator('.tile[data-seat="2"]').click()
   await page.locator('.confirm-choice:enabled').click()

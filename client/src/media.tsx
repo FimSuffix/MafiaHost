@@ -1,5 +1,5 @@
 import { tr } from './i18n'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Room,
   RoomEvent,
@@ -500,9 +500,45 @@ export function participant(room: Room | undefined, seat: number) {
     ? room.localParticipant
     : room?.remoteParticipants.get(String(seat))
 }
-export function Camera({ p, frame, final }: { p?: Participant; frame?: CameraStyle; final?: boolean }) {
+export function Camera({
+  p,
+  frame,
+  final,
+  hold,
+}: {
+  p?: Participant
+  frame?: CameraStyle
+  final?: boolean
+  hold?: boolean
+}) {
   const ref = useRef<HTMLVideoElement>(null)
-  const track = p?.getTrackPublication(Track.Source.Camera)?.videoTrack
+  const still = useRef<HTMLCanvasElement>(null)
+  const track = hold ? undefined : p?.getTrackPublication(Track.Source.Camera)?.videoTrack
+  // The SFU cuts off eliminated players immediately. Keep only the frame this
+  // viewer was actually watching, before the attachment effect detaches it.
+  useLayoutEffect(() => {
+    const video = ref.current
+    const canvas = still.current
+    if (
+      !hold ||
+      !video ||
+      !canvas ||
+      !video.hasAttribute('data-playing') ||
+      video.readyState < 2 ||
+      !video.videoWidth
+    )
+      return
+    const ctx = canvas.getContext('2d')
+    if (!ctx) return
+    canvas.width = video.videoWidth
+    canvas.height = video.videoHeight
+    try {
+      ctx.drawImage(video, 0, 0)
+      canvas.hidden = false
+    } catch {
+      // The browser can release the stream between the readiness check and drawImage.
+    }
+  }, [hold])
   useEffect(() => {
     const el = ref.current
     if (!track || !el) return
@@ -545,15 +581,20 @@ export function Camera({ p, frame, final }: { p?: Participant; frame?: CameraSty
     }
   }, [track, final])
   return (
-    <video
-      ref={ref}
-      muted
-      playsInline
-      autoPlay
-      hidden={!track || track.isMuted}
-      style={frameStyle(frame)}
-      data-local={p?.isLocal || undefined}
-    />
+    <>
+      <video
+        ref={ref}
+        muted
+        playsInline
+        autoPlay
+        hidden={!track || track.isMuted}
+        style={frameStyle(frame)}
+        data-local={p?.isLocal || undefined}
+      />
+      {hold && (
+        <canvas ref={still} className="last-frame" aria-hidden="true" hidden style={frameStyle(frame)} />
+      )}
+    </>
   )
 }
 export function Voice({

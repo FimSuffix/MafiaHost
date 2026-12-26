@@ -29,6 +29,7 @@ import {
   MicOff,
   Pause,
   Play,
+  Power,
   Redo2,
   RotateCcw,
   Settings2,
@@ -740,7 +741,7 @@ export default function Table({
   const [mix, mixer] = useState(false)
   const [owner, setOwner] = useState(false)
   const [handoff, setHandoff] = useState<'delegated' | 'revoked'>()
-  const [departure, departed] = useState<'left' | 'kicked'>()
+  const [departure, departed] = useState<'left' | 'kicked' | 'closed'>()
   const [liveView, set] = useState<View>(),
     [ticket, grant] = useState(''),
     [ice, turn] = useState<RTCIceServer>(),
@@ -957,6 +958,22 @@ export default function Table({
     }
     if (resetAt) localStorage.setItem('reset-' + id, String(resetAt))
   }
+  function endSeat(reason: 'left' | 'kicked' | 'closed') {
+    inactive.current = true
+    setHandoff(undefined)
+    if (user === 'play') localStorage.removeItem(key)
+    if (reason === 'closed') {
+      history.replaceState(null, '', location.pathname)
+      localStorage.removeItem('reset-' + id)
+      localStorage.removeItem(deviceKey)
+    }
+    clearGame()
+    departed(reason)
+    edit({ cam: false, mic: false, audio: '', video: '' })
+    grant('')
+    set(undefined)
+    socket.current?.disconnect()
+  }
   function join(name = '') {
     inactive.current = false
     if (name) {
@@ -1018,6 +1035,7 @@ export default function Table({
             return
           }
           if (res.error) {
+            if (res.error === 'Кімнату не знайдено') return endSeat('closed')
             if (res.canReclaim) setHandoff('delegated')
             inactive.current = true
             sock.disconnect()
@@ -1055,16 +1073,6 @@ export default function Table({
         },
       )
     }
-    function endSeat(reason: 'left' | 'kicked') {
-      inactive.current = true
-      localStorage.removeItem(key)
-      clearGame()
-      departed(reason)
-      edit({ cam: false, mic: false, audio: '', video: '' })
-      grant('')
-      set(undefined)
-      sock.disconnect()
-    }
     sock
       .on('connect', start)
       .on('connect_error', () => {
@@ -1092,6 +1100,7 @@ export default function Table({
         grant('')
         sock.disconnect()
       })
+      .on('roomClosed', () => endSeat('closed'))
       .on('kicked', () => endSeat('kicked'))
       .on('left', () => endSeat('left'))
       .on('disconnect', (reason) => {
@@ -1122,7 +1131,8 @@ export default function Table({
       const sock = io({ transports: ['websocket'], reconnectionDelayMax: 6000, timeout: 10000 })
       socket.current = sock
       const invite = new URLSearchParams(location.hash.slice(1)).get('invite') || undefined
-      sock.once('connect', () => sock.emit('previewLayout', { id, invite }, setLayout))
+      sock.on('roomClosed', () => endSeat('closed'))
+      sock.on('connect', () => sock.emit('previewLayout', { id, invite }, setLayout))
     }
     return () => {
       inactive.current = true
@@ -1285,6 +1295,7 @@ export default function Table({
                 history.replaceState(null, '', url)
                 location.reload()
               }}
+              onClosed={() => endSeat('closed')}
               displaced
             />
           </>
@@ -1301,9 +1312,14 @@ export default function Table({
       <div className="center">
         <Brand />
         <h2>
-          {departure === 'left' ? tr('Ви вийшли з кімнати') : tr('Ведучий виключив вас із кімнати')}
+          {departure === 'closed'
+            ? tr('Партію завершено. Кімнату закрито.')
+            : departure === 'left'
+              ? tr('Ви вийшли з кімнати')
+              : tr('Ведучий виключив вас із кімнати')}
         </h2>
         <small>{tr('З’єднання розірвано. Камеру й мікрофон вимкнено.')}</small>
+        {departure === 'closed' && owner && <a href="/setup">{tr('Повернутися до майстра')}</a>}
         {departure === 'left' && (
           <button onClick={() => location.reload()}>{tr('Повернутися до входу')}</button>
         )}
@@ -1414,6 +1430,27 @@ export default function Table({
         </div>
       ))}
     </div>
+  )
+  const endGame = host && !demo && (
+    <button
+      className="danger end-game"
+      onClick={() => {
+        if (
+          !window.confirm(
+            tr('Завершити партію для всіх і видалити збереження?') +
+              '\n\n' +
+              tr(
+                'Усіх учасників і OBS буде від’єднано. Посилання перестануть діяти. Відновити партію буде неможливо.',
+              ),
+          )
+        )
+          return
+        show('')
+        act('closeGame', { value: true })
+      }}
+    >
+      <Power /> {tr('Завершити партію')}
+    </button>
   )
   const table = (
     <div
@@ -1821,6 +1858,7 @@ export default function Table({
               <button onClick={() => showSummary(!summary)}>
                 {summary ? tr('Показати стіл') : tr('Підсумки гри')}
               </button>
+              {endGame}
             </div>
           )}
           <div className="row controls">
@@ -2201,6 +2239,7 @@ export default function Table({
                         </button>
                       </div>
                     ))}
+                    {endGame}
                     <RotateGuests rotate={() => act('rotateGuests', { value: true })} />
                     {owner && (
                       <>

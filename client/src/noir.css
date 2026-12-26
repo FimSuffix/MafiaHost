@@ -192,6 +192,7 @@
 }
 .lite-control,
 .noir-sample {
+  text-decoration: none;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1336,16 +1337,36 @@
   padding-bottom: max(3px, env(safe-area-inset-bottom));
   background: #111115f5;
 }
-.table .farewell[data-awaiting-shot] :is(.seal, strong),
-.table .tile[data-impact='shot'] .farewell:not([data-departing]) :is(.seal, strong) {
-  visibility: hidden;
+.tile .sunrise-back {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background:
+    linear-gradient(#0c0c14b5, #12131ac9),
+    url('/assets/themes/noir/city.png') center / cover;
+  color: #f1d2a3;
+}
+.tile .sunrise-back svg {
+  width: 32cqmin;
+  height: 32cqmin;
+}
+.tile .last-frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  background: #0c0c0f;
+}
+.table .tile:has(video[data-playing]:not([hidden])) .sunrise-back {
+  display: none;
 }
 .table:not([data-lite]) .morning-report:has(b) {
   animation: wake-notice 3s ease-out both;
 }
 /* Start the public announcement after the shot and the elimination have finished. */
 .table:not([data-lite]):has(
-    .farewell[data-awaiting-shot],
+    .tile[data-awaiting-shot],
     .tile[data-impact='shot'],
     .tile[data-impact='loss']
   )
@@ -1422,6 +1443,7 @@
     min-height: 32px;
   }
   .table[data-discussion] > .final-line > :first-child,
+  .table[data-discussion] > .final-line > .end-game,
   .table[data-discussion] > .final-line > .obs-stats-toggle {
     grid-column: 1/-1;
   }

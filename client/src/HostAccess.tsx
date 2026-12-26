@@ -41,11 +41,13 @@ export function HostAccess({
   id,
   onReturn,
   onLinks,
+  onClosed,
   displaced = false,
 }: {
   id: string
   onReturn?: (host: string) => void
   onLinks?: (links: Links) => void
+  onClosed?: () => void
   displaced?: boolean
 }) {
   const [access, setAccess] = useState<Access>()
@@ -66,7 +68,11 @@ export function HostAccess({
         if (!active) return
         setAccess(next)
         setOffline(false)
-      } catch {
+      } catch (e) {
+        if (active && (e as { status?: number }).status === 404 && onClosed) {
+          onClosed()
+          return
+        }
         if (active) setOffline(true)
       }
       if (active) timer = window.setTimeout(refresh, 5000)

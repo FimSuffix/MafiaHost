@@ -67,8 +67,10 @@ export function media(server: Server, url: string, key: string, secret: string) 
   const tickets = new Map<string, { room: MediaRoom; seat: number; close?: () => void }>()
   const queued = new Set<MediaRoom>(),
     running = new Set<MediaRoom>()
+  const closed = new WeakSet<MediaRoom>()
   const previous = new WeakMap<MediaRoom, Map<string, Set<string>>>()
   async function sync(r: MediaRoom, reset = false) {
+    if (closed.has(r)) return
     if (reset) previous.delete(r)
     queued.add(r)
     if (running.has(r)) return
@@ -76,6 +78,7 @@ export function media(server: Server, url: string, key: string, secret: string) 
     try {
       while (queued.delete(r)) {
         const participants = await api.listParticipants(r.id)
+        if (closed.has(r)) return
         const known = previous.get(r) ?? new Map<string, Set<string>>()
         previous.set(r, known)
         const g = r.game,
@@ -132,6 +135,7 @@ export function media(server: Server, url: string, key: string, secret: string) 
           known.set(p.sid, wanted)
         }
         await Promise.all(revoke)
+        if (closed.has(r)) return
         if (g !== r.game || broadcast !== r.broadcasting()) {
           previous.delete(r)
           continue
@@ -255,6 +259,12 @@ export function media(server: Server, url: string, key: string, secret: string) 
   return {
     tickets,
     sync,
+    closeRoom: (r: MediaRoom) => {
+      closed.add(r)
+      queued.delete(r)
+      // Signalling tickets were already revoked. The room may never have had any tracks.
+      return api.deleteRoom(r.id).catch(() => {})
+    },
     remove: (id: string, seat: number) =>
       api.removeParticipant(id, String(seat)).catch(() => {
         // The signalling socket has already closed. The SFU may have removed the peer first.

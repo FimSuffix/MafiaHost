@@ -2,7 +2,7 @@
 import { io } from 'socket.io-client'
 import assert from 'node:assert/strict'
 import { spawn, execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { once } from 'node:events'
@@ -175,26 +175,29 @@ try {
   console.log('Clean replay retains seats, host and OBS, expires invitations and survives a restart')
   assert.equal(settings.voteSeconds, 5)
   assert.equal(settings.music, false)
-  links = await api('create', { ...settings, restore: true, mustNominate: false })
-  h = await host()
-  for (const [i, value] of ['don', 'civil', 'civil', 'civil'].entries()) {
-    await connect('play', '', 'Гість ' + (i + 1))
-    act('restoreRole', { seat: i + 1, value })
-  }
-  act('restoreStart', { value: 'DAY' })
-  act('next')
-  for (let i = 1; i <= 4; i++) {
-    if (i === 1 || i === 3) act('nominate', { target: i === 1 ? 3 : 2 })
-    act('confirmTurn')
+  async function ballot() {
+    links = await api('create', { ...settings, restore: true, mustNominate: false })
+    h = await host()
+    for (const [i, value] of ['don', 'civil', 'civil', 'civil'].entries()) {
+      await connect('play', '', 'Гість ' + (i + 1))
+      act('restoreRole', { seat: i + 1, value })
+    }
+    act('restoreStart', { value: 'DAY' })
     act('next')
+    for (let i = 1; i <= 4; i++) {
+      if (i === 1 || i === 3) act('nominate', { target: i === 1 ? 3 : 2 })
+      act('confirmTurn')
+      act('next')
+    }
+    act('next') // enter the first defence from the full table
+    act('next')
+    act('next')
+    await until(() => h.state.phase === 'DECIDE')
+    act('next')
+    act('pick', { seat: 1, target: 3 })
+    await until(() => h.state.phase === 'VOTE' && h.state.votes[1] === 3)
   }
-  act('next') // enter the first defence from the full table
-  act('next')
-  act('next')
-  await until(() => h.state.phase === 'DECIDE')
-  act('next')
-  act('pick', { seat: 1, target: 3 })
-  await until(() => h.state.phase === 'VOTE' && h.state.votes[1] === 3)
+  await ballot()
   assert.equal(h.state.undo, false)
   const deadline = h.state.timer.end
   await end()
@@ -225,6 +228,35 @@ try {
   act('next')
   await until(() => h.state.phase === 'MAFIA')
   console.log('Interrupted ballot counted once, undo and redo retain the outcome')
+
+  const rejected = once(h.sock, 'warning')
+  act('closeGame')
+  await rejected
+  const closed = once(h.sock, 'roomClosed')
+  act('closeGame', { value: true })
+  await closed
+  const removed = links.id
+  assert.ok((await host()).error)
+  assert.equal((await api('setup')).recent.id, setup.recent.id)
+  await ballot()
+  const timeout = h.state.timer.end
+  const disconnected = once(h.sock, 'roomClosed')
+  await api('delete-game', { id: links.id, confirm: true })
+  await disconnected
+  await wait(Math.max(0, timeout - Date.now() + 500))
+  await end()
+  for (const id of [removed, links.id])
+    for (const suffix of ['', '.backup', '.tmp', '.backup.tmp'])
+      assert.equal(existsSync(join(data, 'game-' + id + '.json' + suffix)), false)
+  await boot()
+  assert.ok((await host()).error)
+  const retained = await api('setup')
+  assert.deepEqual(
+    retained.saved.map(({ id }) => id),
+    [setup.recent.id],
+  )
+  assert.equal(retained.recent.id, setup.recent.id)
+  console.log('Only the other room survives permanent closure, a ballot timeout and restart')
 } finally {
   await end()
   rmSync(data, { recursive: true, force: true })

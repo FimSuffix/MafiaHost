@@ -573,7 +573,7 @@ export type Health = {
   network: Network
   issues: string[]
   recent?: Links
-  saved?: (Links & { day: number; phase: Phase; count: number; at: number })[]
+  saved?: { id: string; day: number; phase: Phase; count: number; at: number; online: number }[]
   port: number
   themes: string[]
 }

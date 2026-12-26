@@ -119,7 +119,7 @@ Each night pauses at **The city falls asleep**. Start introductions on the first
 
 Choose by seat number or card. The host may propose a target. A question mark indicates a proposal, dots a choice and a number the night of a confirmed action. A player can accept or reject a proposal. The host can confirm on their behalf, subject to the same restrictions. Confirm and end the turn, review any investigation, then proceed. An eye marks confirmed knowledge. A crossed-out icon records a negative investigation. Each player gets only the information their role permits.
 
-At **Night recap**, review the actions before clicking **Wake the city**. Protection and blocks are resolved together. Everyone sees the victims or a notice that nobody died. Both attackers use the same public shot effect. The OBS scene switches to day.
+At **Night recap**, review the actions before clicking **Wake the city**. Protection and blocks are resolved together. Everyone sees the victims or a notice that nobody died. Both attackers use the same public shot effect. It plays over the last visible video frame before the elimination card appears. Without video it uses a role portrait if the viewer knows the role, or a neutral image otherwise. The OBS scene switches to day.
 
 ### Day, nominations and voting
 
@@ -143,6 +143,10 @@ Daytime restrictions remain until **Start discussion** dismisses the victory ban
 The host and all players, including eliminated players, get one secret MVP vote each for another participant. The most votes win. Ties trigger a runoff among leaders. When everyone online has voted, the host can close a round with at least two votes despite absent participants.
 
 **New game → Open clean lobby** retains seats, links and device settings. It permanently clears previous roles, statuses, notes, votes, history and return invitations from both game saves. Removed participants do not return.
+
+**End game** is available in the host’s settings at any stage and on the discussion panel after the game. Confirming disconnects everyone including OBS, invalidates the links and permanently deletes both copies of the saved game. Other rooms and the server stay online.
+
+**Delete a saved game** in the wizard under **System → Saved games**. Check the date, room ID and any current connections, click the trash icon and confirm. Deleting an active game also closes it for everyone.
 
 | Host shortcuts | Action |
 |---|---|

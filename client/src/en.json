@@ -1094,5 +1094,14 @@
   "Маніяк може напасти або пропустити хід.": "The Serial Killer can attack or skip the turn.",
   "Дон шукає шерифа. Оберіть гравця для перевірки.": "The Don is looking for the Sheriff. Choose a player to investigate.",
   "Перевірку завершено. Натисніть «Далі», щоб продовжити.": "Investigation complete. Press Next to continue.",
-  "Ведучий запускає відлік для голосування.": "The host starts the voting countdown."
+  "Ведучий запускає відлік для голосування.": "The host starts the voting countdown.",
+  "Не вдалося видалити збереження. Перевірте права доступу до теки даних.": "Could not delete the saved game. Check permissions for the data folder.",
+  "Підтвердьте видалення партії.": "Confirm deletion of this game.",
+  "Видалити збережену партію": "Delete saved game",
+  "Усіх учасників і OBS буде від’єднано. Посилання перестануть діяти. Відновити партію буде неможливо.": "All participants and OBS will disconnect. Room links will expire. This game cannot be restored.",
+  "Підключено ·": "Connected ·",
+  "Видалити партію": "Delete game",
+  "Партію завершено. Кімнату закрито.": "Game ended. The room is closed.",
+  "Завершити партію для всіх і видалити збереження?": "End the game for everyone and delete the saved game?",
+  "Завершити партію": "End game"
 }

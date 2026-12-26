@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync } from 'node:fs'
+import { existsSync, readFileSync, writeFileSync, renameSync, mkdirSync, rmSync } from 'node:fs'
 import { networkInterfaces } from 'node:os'
 import { resolve } from 'node:path'
 import { createServer } from 'node:net'
@@ -30,6 +30,13 @@ export function save(file: string, value: unknown) {
   commit(path)
   // Keep a second complete checkpoint even for revocations and seat swaps.
   if (durable) commit(path + '.backup')
+}
+// Remove the fallback first. A successful deletion must never be recoverable
+// through read() or from a leftover temporary file after a restart.
+export function deleteCheckpoint(id: string) {
+  if (!/^[a-f0-9]{12}$/.test(id)) throw Error('Некоректне посилання')
+  const path = resolve(data, 'game-' + id + '.json')
+  for (const suffix of ['.backup.tmp', '.tmp', '.backup', '']) rmSync(path + suffix, { force: true })
 }
 export function read<T>(file: string, def: T): T {
   const path = resolve(data, file + '.json')

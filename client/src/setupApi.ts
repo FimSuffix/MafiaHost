@@ -5,6 +5,6 @@ export async function api(path: string, body?: unknown) {
     body: JSON.stringify(body),
   })
   const data = await res.json()
-  if (!res.ok) throw Error(data.error)
+  if (!res.ok) throw Object.assign(Error(data.error), { status: res.status })
   return data
 }

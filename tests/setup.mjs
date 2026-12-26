@@ -34,6 +34,10 @@ try {
   await page.getByText(/Тимчасову адресу вже отримано/).waitFor()
   assert.equal(await page.getByRole('button', { name: 'Далі', exact: true }).isDisabled(), true)
   assert.equal(await page.getByText('Тимчасовий тунель', { exact: true }).count(), 0)
+  assert.equal(
+    await page.locator('.noir-sample').evaluate((link) => getComputedStyle(link).textDecorationLine),
+    'none',
+  )
   const issues = page.getByRole('link', { name: /GitHub Issues/ })
   assert.equal(await issues.getAttribute('href'), 'https://github.com/Mindfuck/MafiaHost/issues')
   assert.match(await issues.getAttribute('rel'), /noreferrer/)
@@ -95,6 +99,10 @@ try {
   await page.getByText('Міська', { exact: true }).click()
   await custom.click()
   assert.equal(await mafia.inputValue(), '0')
+  await page.getByLabel('Дон', { exact: true }).fill('0')
+  await mafia.fill('1')
+  await doctor.fill('0')
+  assert.ok(await page.locator('.role-config[open]').isVisible())
   assert.deepEqual(errors, [])
   console.log('Verified custom formats, tunnel guide, delayed DNS and external issue tracker')
 } finally {
