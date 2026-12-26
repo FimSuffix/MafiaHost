@@ -6,6 +6,7 @@ import {
   Eye,
   Pause,
   Play,
+  Proportions,
   RotateCcw,
   UsersRound,
   X,
@@ -110,6 +111,7 @@ export default function Demo() {
     }
     const copy = structuredClone(previous)
     copy.settings.theme = room.settings.theme
+    copy.settings.cardLayout = room.settings.cardLayout
     if (copy.game.timer.end) copy.game.timer.end = Date.now() + 1000 * copy.game.timer.seconds
     setRoom(copy)
   }
@@ -132,8 +134,8 @@ export default function Demo() {
     run(false)
     if (type === 'undo' || type === 'redo') return travel(type === 'undo')
     if (type === 'newGame') return jump('lobby')
-    if (type === 'theme' && typeof extra?.value === 'string') {
-      setRoom({ ...room, settings: { ...room.settings, theme: extra.value } })
+    if ((type === 'theme' || type === 'cardLayout') && typeof extra?.value === 'string') {
+      setRoom({ ...room, settings: { ...room.settings, [type]: extra.value } })
       return
     }
     change((draft) => interact(draft, seat, { type, ...extra }))
@@ -166,7 +168,7 @@ export default function Demo() {
             <Clapperboard />
             {tr('Демо')}
           </strong>
-          <label>
+          <label className="demo-view">
             <Eye />
             <select
               value={seat}
@@ -187,7 +189,7 @@ export default function Demo() {
                 ))}
             </select>
           </label>
-          <label>
+          <label className="demo-chapter">
             <select
               value={at}
               aria-label={tr('Етап демо')}
@@ -211,6 +213,18 @@ export default function Demo() {
                   {tr(name)}
                 </option>
               ))}
+            </select>
+          </label>
+          <label className="demo-layout" title={tr('Картки за загальним столом')}>
+            <Proportions />
+            <select
+              aria-label={tr('Картки за загальним столом')}
+              value={room.settings.cardLayout}
+              onChange={(e) => act('cardLayout', { value: e.target.value })}
+            >
+              <option value="wide">16:9</option>
+              <option value="standard">4:3</option>
+              <option value="auto">{tr('Авто')}</option>
             </select>
           </label>
           <label className="demo-size" title={tr('Кількість місць')}>
@@ -247,13 +261,14 @@ export default function Demo() {
             </button>
             <button
               className="demo-next"
+              title={done ? tr('Нова гра') : tr('Далі')}
               onClick={() => {
                 run(false)
                 if (done) jump('lobby')
                 else change(step)
               }}
             >
-              {done ? tr('Нова гра') : tr('Далі')}
+              <span>{done ? tr('Нова гра') : tr('Далі')}</span>
               <ArrowRight />
             </button>
           </div>

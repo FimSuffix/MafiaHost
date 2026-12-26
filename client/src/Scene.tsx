@@ -4,25 +4,21 @@ import { Radio, Sparkles } from 'lucide-react'
 import { barSizes, scenes, themes, type Settings } from '../../shared/model'
 import { Select } from './Select'
 
-export function SceneSettings({
-  settings: s,
+export function ThemePicker({
+  theme,
   available,
   change,
 }: {
-  settings: Settings
+  theme: string
   available?: string[]
-  change: (key: 'theme' | 'cardLayout' | 'obsHeight' | 'obsBar', value: string | number) => void
+  change: (theme: string) => void
 }) {
-  const choices = available ?? [...new Set([...Object.keys(themes), s.theme])]
+  const choices = available ?? [...new Set([...Object.keys(themes), theme])]
   return (
-    <div className="scene-settings">
+    <div className="theme-picker">
       <label>
         {tr('Тема')}
-        <Select
-          aria-label={tr('Тема')}
-          value={s.theme}
-          onChange={(e) => change('theme', e.target.value)}
-        >
+        <Select aria-label={tr('Тема')} value={theme} onChange={(e) => change(e.target.value)}>
           {choices.map((t) => (
             <option key={t} value={t}>
               {Object.hasOwn(themes, t) ? tr(themes[t]) : t}
@@ -30,7 +26,7 @@ export function SceneSettings({
           ))}
         </Select>
       </label>
-      {s.theme === 'lebiga' && (
+      {theme === 'lebiga' && (
         <div className="studio-preview">
           <img src="/assets/themes/lebiga/brand.webp" alt="" />
           <div>
@@ -43,13 +39,36 @@ export function SceneSettings({
           </div>
         </div>
       )}
-      {(s.theme === 'newyear' || s.theme === 'halloween') && (
-        <div className="season-preview" data-theme={s.theme} aria-hidden="true">
-          {s.theme === 'newyear' && <div className="snowfall" />}
+      {(theme === 'newyear' || theme === 'halloween') && (
+        <div className="season-preview" data-theme={theme} aria-hidden="true">
+          {theme === 'newyear' && <div className="snowfall" />}
           <Sparkles />
-          {s.theme === 'newyear' ? tr('Новий рік') : tr('Гелловін')}
+          {theme === 'newyear' ? tr('Новий рік') : tr('Гелловін')}
         </div>
       )}
+      {['noir', 'club', 'midnight', 'deco'].includes(theme) && (
+        <div className="theme-portraits" aria-hidden="true">
+          {[0, 1].map((index) => (
+            <span
+              key={index}
+              style={{ backgroundImage: 'url(/assets/themes/' + theme + '/wide.webp)' }}
+            />
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+export function SceneSettings({
+  settings: s,
+  change,
+}: {
+  settings: Settings
+  change: (key: 'cardLayout' | 'obsHeight' | 'obsBar', value: string | number) => void
+}) {
+  return (
+    <div className="scene-settings">
       <label>
         {tr('Картки за загальним столом')}
         <Select

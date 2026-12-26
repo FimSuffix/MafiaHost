@@ -589,6 +589,7 @@ export type Health = {
 export interface UpdateInfo {
   current: string
   tag?: string
+  releaseUrl?: string
   available: boolean
   notes: string
   portable: boolean

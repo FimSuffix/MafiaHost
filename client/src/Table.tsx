@@ -73,7 +73,7 @@ import {
   type User,
   type View,
 } from '../../shared/model'
-import { BroadcastViewport, SceneSettings, SeasonTrim } from './Scene'
+import { BroadcastViewport, SceneSettings, SeasonTrim, ThemePicker } from './Scene'
 import { rules } from './rules'
 import { BallotHistory, LiveVotes, Results, useResults } from './Ballots'
 import { Composition, SwapRoles, Announcement, HostInspection, Finale } from './GameUI'
@@ -2342,6 +2342,7 @@ export default function Table({
                 )}{' '}
                 {host && (
                   <div className="editor">
+                    <ThemePicker theme={settings.theme} change={(value) => act('theme', { value })} />
                     <SceneSettings settings={settings} change={(key, value) => act(key, { value })} />
                     <label>
                       {tr('Нічні рішення')}

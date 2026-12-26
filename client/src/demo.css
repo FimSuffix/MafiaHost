@@ -26,7 +26,7 @@
   inset: auto;
 }
 .demo-nav {
-  padding: 10px 16px;
+  padding: 7px 10px;
   background: linear-gradient(118deg, #30231b, #191819 55%, #251c17);
   border-bottom: 1px solid #91663d;
 }
@@ -36,7 +36,7 @@
 .demo-row strong {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
 }
 .demo-row {
   max-width: 1290px;
@@ -48,15 +48,20 @@
   white-space: nowrap;
   flex: none;
 }
+.demo-nav button,
+.demo-table .final-line button {
+  transition-property: background-color, color, border-color, box-shadow;
+}
 .demo-row strong {
   color: #ffcf84;
   text-transform: uppercase;
   letter-spacing: 0.09em;
-  padding-right: 10px;
+  padding-right: 5px;
+  font-size: 13px;
 }
 .demo-nav svg {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   flex: none;
 }
 .demo-nav :is(button, label) {
@@ -64,22 +69,26 @@
   background: #181719;
   border: 1px solid #5e5042;
   border-radius: 7px;
-  height: 36px;
+  height: 33px;
   min-width: 0;
   gap: 6px;
-  font-size: 14px;
-  padding: 0 10px;
+  font-size: 13px;
+  padding: 0 8px;
 }
 .demo-nav label {
-  padding: 0 6px;
+  padding: 0 4px;
   gap: 0;
 }
-.demo-nav .demo-size {
+.demo-nav :is(.demo-layout, .demo-size) {
   flex: none;
   padding: 0 4px;
 }
+.demo-nav .demo-layout select {
+  width: 60px;
+  padding: 0 2px;
+}
 .demo-nav .demo-size select {
-  width: 48px;
+  width: 42px;
   padding: 0 2px;
 }
 .demo-nav label svg {
@@ -97,11 +106,11 @@
   background: transparent;
   border: 0;
   color: inherit;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 700;
   height: 100%;
   min-width: 0;
-  padding: 0 6px;
+  padding: 0 4px;
   cursor: pointer;
   width: 100%;
 }
@@ -124,7 +133,7 @@
   font-size: 13px;
   color: #e4cfb0;
   line-height: 1.35;
-  margin: 7px auto 0;
+  margin: 4px auto 0;
   text-align: center;
 }
 .demo-nav p.warn {
@@ -138,7 +147,7 @@
 .demo-table .tile > .lucide-video-off.placeholder {
   opacity: 0;
 }
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
   .demo-nav {
     padding: 6px;
   }
@@ -147,12 +156,13 @@
     gap: 4px;
   }
   .demo-nav :is(button, label) {
-    padding: 0 6px;
-    font-size: 12px;
+    padding: 0 5px;
     height: 32px;
+    font-size: 12px;
   }
   .demo-nav select {
     font-size: 12px;
+    padding-inline: 2px;
   }
   .demo-nav strong {
     font-size: 12px;
@@ -160,59 +170,61 @@
   }
   .demo-nav p {
     font-size: 12px;
-    margin-top: 4px;
   }
 }
-
-@media (max-width: 890px) {
+@media (max-width: 1020px) {
+  .demo-nav strong,
+  .demo-nav label svg {
+    display: none;
+  }
+}
+@media (max-width: 880px) {
   .demo-row {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) minmax(0, 1.25fr) auto auto;
+    grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr) 52px 32px;
+    grid-template-areas: 'view chapter chapter seats close' 'theme layout controls controls controls';
+  }
+  .demo-view {
+    grid-area: view;
+  }
+  .demo-chapter {
+    grid-area: chapter;
+  }
+  .demo-size {
+    grid-area: seats;
+  }
+  .demo-layout {
+    grid-area: layout;
   }
   .demo-theme {
-    grid-area: 2/1/3/3;
+    grid-area: theme;
   }
   .demo-tools {
-    grid-area: 2/3/3/-1;
+    grid-area: controls;
     justify-content: end;
   }
   .demo-close {
-    grid-area: 1/5;
-  }
-  .demo-size {
-    grid-area: 1/4;
-  }
-  .demo-nav strong svg,
-  .demo-nav label svg {
-    display: none;
+    grid-area: close;
   }
   .demo-nav p {
     font-size: 11px;
   }
 }
-@media (max-width: 570px) {
-  .demo-nav strong {
-    display: none;
-  }
+@media (max-width: 550px) {
   .demo-row {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) auto auto;
+    grid-template-columns: minmax(0, 1.6fr) 62px minmax(54px, 1fr) 46px 32px;
   }
-  .demo-size {
-    grid-area: 1/3;
-  }
-  .demo-close {
-    grid-area: 1/4;
-  }
-  .demo-theme {
-    grid-area: 2/1;
-  }
-  .demo-tools {
-    grid-area: 2/2/3/-1;
+  .demo-nav :is(.demo-size, .demo-layout) {
+    padding-inline: 1px;
   }
 }
-@media (max-height: 540px), (max-width: 400px) {
+@media (max-width: 550px), (max-height: 540px) {
   .demo-tools button span {
     display: none;
+  }
+  .demo-nav .demo-tools button[title] {
+    width: 32px;
+    padding: 0;
   }
 }
 @media (max-height: 540px) {
@@ -220,7 +232,7 @@
     display: none;
   }
 }
-@media (max-height: 540px) and (min-width: 570px) {
+@media (max-height: 540px) and (min-width: 660px) {
   .demo-row {
     display: flex;
   }

@@ -38,6 +38,8 @@ try {
   const nav = page.locator('.demo-nav')
   const theme = nav.getByLabel('Тема', { exact: true })
   const seats = nav.getByLabel('Кількість місць')
+  const layout = nav.getByLabel('Картки за загальним столом')
+  assert.equal(await layout.inputValue(), 'wide')
   assert.equal(await theme.locator('option').count(), 7)
   await seats.selectOption('12')
   await theme.selectOption('newyear')
@@ -83,8 +85,21 @@ try {
   await chapter.selectOption('sheriff')
   await page.locator('.tile[data-seat="4"]').click()
   await page.locator('.tile[data-seat="4"].targeted').waitFor()
+  await layout.selectOption('standard')
+  await page.waitForFunction(() => {
+    const card = document.querySelector('.tile[data-seat="4"].targeted')
+    return card && Math.abs(card.clientWidth / card.clientHeight - 4 / 3) < 0.03
+  })
+  await nav.getByTitle('На крок назад').click()
+  assert.equal(await layout.inputValue(), 'standard')
+  assert.equal(await page.locator('.tile[data-seat="4"].targeted').count(), 0)
+  await page.locator('.tile[data-seat="4"]').click()
   await seat.selectOption('-1')
   await page.locator('.obs [data-seat="4"] .visits').waitFor()
+  await layout.selectOption('auto')
+  await page.locator('.obs .matrix.flexible [data-seat="4"] .visits').waitFor()
+  await layout.selectOption('wide')
+  assert.equal(await chapter.inputValue(), 'sheriff')
   await chapter.selectOption('wake')
   await seat.selectOption('0')
   const marks = page.locator('.tile[data-seat="1"] .visits')
@@ -108,6 +123,22 @@ try {
   ]) {
     await page.setViewportSize({ width, height })
     await seat.selectOption(view)
+    assert.ok(
+      await nav.evaluate(
+        (el) =>
+          el.scrollWidth <= el.clientWidth &&
+          [...el.querySelectorAll('select, button')].every((item) => {
+            const r = item.getBoundingClientRect()
+            return (
+              r.width >= 27 &&
+              r.left >= 0 &&
+              r.right <= innerWidth &&
+              item.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+            )
+          }),
+      ),
+      'Demo controls fit at ' + width,
+    )
     await page.locator('.vote-mvp').waitFor()
     await page.locator('.presenter .seat-portrait .art').waitFor()
     await page.waitForFunction(() => {
@@ -151,9 +182,12 @@ try {
   await page.goto(base + '/setup?demo=1&lang=uk&layout=standard&seats=4&theme=lebiga')
   const classic = page.locator('.tile[data-seat="1"] .seat-portrait .art')
   await classic.waitFor()
+  assert.equal(await layout.inputValue(), 'standard')
   assert.match(await classic.evaluate((el) => el.style.backgroundImage), /lebiga\/roles.png/)
   assert.equal(await page.locator('.tile[data-seat]').count(), 5)
   await page.goto(base + '/setup?demo=1&lang=en')
+  await page.locator('.demo-nav').getByLabel('Table cards').selectOption('standard')
+  await page.locator('.demo-nav').getByLabel('Table cards').selectOption('wide')
   await page.getByLabel('Demo chapter').selectOption('results')
   assert.match(await page.locator('.vote-sheet h2').innerText(), /Lev/i)
   await page.locator('.result-dismiss').click()

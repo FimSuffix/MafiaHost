@@ -2951,6 +2951,52 @@ button.off:hover:enabled {
   margin: 0 0 20px;
   min-width: 0;
 }
+.theme-picker {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.theme-portraits {
+  display: flex;
+  gap: 6px;
+}
+.theme-portraits span {
+  flex: 1;
+  aspect-ratio: 16/9;
+  background-size: 410% 410%;
+  background-position: 0.4% 0.4%;
+  border-radius: 7px;
+}
+.theme-portraits span + span {
+  background-position-x: 33.47%;
+}
+.setup .theme-picker {
+  padding: 14px;
+  gap: 16px;
+  margin-bottom: 24px;
+  border-radius: 12px;
+  background: linear-gradient(105deg, #2c2421, #19181b);
+  border: 1px solid #614635;
+  align-items: center;
+}
+.setup .theme-picker label {
+  color: #ffdaaa;
+  font-weight: 700;
+}
+.setup .theme-picker .select-field {
+  color: #fff;
+}
+.setup .theme-picker .season-preview {
+  height: 84px;
+}
+@media (min-width: 670px) {
+  .setup .theme-picker {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .setup .theme-picker label:only-child {
+    grid-column: 1/-1;
+  }
+}
 .scene-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -4625,12 +4671,30 @@ button.off:hover:enabled {
 }
 @media (max-width: 560px) {
   .setup header .wrap.row {
-    justify-content: center;
+    width: calc(100% - 20px);
   }
   .setup header .row {
     gap: 5px;
   }
   .setup header .row button {
     padding-inline: 7px;
+    white-space: nowrap;
+  }
+}
+@media (max-width: 460px) {
+  .setup header .ghost span {
+    display: none;
+  }
+  .setup header :is(.ghost, .stop) {
+    width: 34px;
+    height: 36px;
+  }
+}
+@media (max-width: 360px) {
+  .setup header .brand {
+    font-size: 0;
+  }
+  .setup header .brand img {
+    margin: 0;
   }
 }

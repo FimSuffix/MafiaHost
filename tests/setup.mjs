@@ -62,6 +62,20 @@ try {
   ready = true
   await page.getByRole('button', { name: 'Перевірити ще раз', exact: true }).click()
   await page.getByRole('button', { name: 'Далі', exact: true }).click()
+  assert.equal(await page.locator('.noir-sample').count(), 0)
+  const theme = page.getByLabel('Тема', { exact: true })
+  await theme.waitFor()
+  assert.ok(await theme.evaluate((el) => el.getBoundingClientRect().top >= 0))
+  assert.ok(
+    await theme.evaluate(
+      (el) =>
+        !el.closest('details') &&
+        el.getBoundingClientRect().bottom <=
+          document.querySelector('.pad h2').getBoundingClientRect().top,
+    ),
+  )
+  await theme.selectOption('club')
+  await page.locator('.theme-portraits').waitFor()
   const chosen = page.locator('.choices .chosen')
   await page.getByText('Класична', { exact: true }).click()
   await page.getByLabel('Якість відео').selectOption('high')
@@ -83,10 +97,7 @@ try {
   const mafia = page.getByLabel('Мафія', { exact: true })
   const doctor = page.getByLabel('Лікар', { exact: true })
   await page.getByLabel('Кількість місць').fill('11')
-  assert.equal(
-    await page.locator('.noir-sample').evaluate((a) => new URL(a.href).searchParams.get('seats')),
-    '11',
-  )
+  assert.equal(await theme.inputValue(), 'club')
   await page.getByLabel('Промова, секунд').fill('50')
   await page.getByText('Шоу-гра', { exact: true }).click()
   assert.equal(await doctor.inputValue(), '0')
@@ -107,6 +118,13 @@ try {
   await mafia.fill('1')
   await doctor.fill('0')
   assert.ok(await page.locator('.role-config[open]').isVisible())
+  await page.locator('.scene-config summary').click()
+  await page.getByLabel('Картки за загальним столом').selectOption('standard')
+  await page.getByRole('button', { name: 'Назад', exact: true }).click()
+  const demo = new URL(await page.locator('.noir-sample').getAttribute('href'), base)
+  assert.equal(demo.searchParams.get('seats'), '11')
+  assert.equal(demo.searchParams.get('layout'), 'standard')
+  assert.equal(demo.searchParams.get('theme'), 'club')
   assert.deepEqual(errors, [])
   console.log('Verified custom formats, tunnel guide, delayed DNS and external issue tracker')
 } finally {

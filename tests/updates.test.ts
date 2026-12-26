@@ -23,7 +23,13 @@ test('update requires a newer, stable release and the exact platform archive', (
     state: 'uploaded',
     browser_download_url: 'https://example.org/',
   }
-  const fixture = { tag_name: 'v0.1.6', assets: [asset], draft: false, prerelease: false }
+  const fixture = {
+    tag_name: 'v0.1.6',
+    html_url: 'https://github.com/FimSuffix/MafiaHost/releases/tag/v0.1.6',
+    assets: [asset],
+    draft: false,
+    prerelease: false,
+  }
   const parse = (data: unknown) => releaseFrom(data, '0.1.5', 'win32', 'x64')
   assert.equal(
     parse(fixture).package?.url,
@@ -51,6 +57,44 @@ test('update requires a newer, stable release and the exact platform archive', (
     assert.equal(parse({ ...fixture, assets: [{ ...asset, ...edit }] }).package, undefined)
   for (const edit of [{ prerelease: true }, { draft: true }, { tag_name: 'v2.0.0-beta' }])
     assert.throws(() => parse({ ...fixture, ...edit }))
+})
+
+test('a renamed owner changes both update links without trusting arbitrary URLs', () => {
+  const parse = (html_url: string) =>
+    releaseFrom(
+      {
+        tag_name: 'v2.0.1',
+        html_url,
+        draft: false,
+        prerelease: false,
+        assets: [
+          {
+            name: 'MafiaHost-v2.0.1-macos-arm64.zip',
+            digest: 'sha256:' + 'a'.repeat(64),
+            state: 'uploaded',
+            size: 42,
+            browser_download_url: 'https://example.com/untrusted.zip',
+          },
+        ],
+      },
+      '2.0.0',
+      'darwin',
+      'arm64',
+    )
+  const root = 'https://github.com/new-owner/MafiaHost/releases'
+  const url = root + '/tag/v2.0.1'
+  assert.equal(parse(url).releaseUrl, url)
+  assert.equal(parse(url).package?.url, root + '/download/v2.0.1/MafiaHost-v2.0.1-macos-arm64.zip')
+  for (const invalid of [
+    url.replace('github.com', 'github.com.example.org'),
+    url.replace('https:', 'http:'),
+    url.replace('new-owner', 'foo/bar'),
+    url.replace('MafiaHost', '..'),
+    url.replace('v2.0.1', 'v2.0.2'),
+    url + '?other',
+    url + '/extra',
+  ])
+    assert.throws(() => parse(invalid), /release URL/)
 })
 
 test('download follows GitHub redirects only and rejects altered or truncated data', async (t) => {

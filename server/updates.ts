@@ -9,7 +9,6 @@ import { z } from 'zod'
 import { version } from '../package.json'
 import type { UpdateInfo } from '../shared/model'
 
-const repo = 'FimSuffix/MafiaHost'
 // GitHub redirects the previous owner/name after a rename. Pin this repository
 // by ID so the updater can keep rejecting redirects on metadata requests.
 const latest = 'https://api.github.com/repositories/1503287028/releases/latest'
@@ -30,6 +29,7 @@ export function assetName(os: string, arch: string, tag?: string) {
 }
 const metadata = z.object({
   tag_name: z.string().regex(safeVersion),
+  html_url: z.string(),
   draft: z.literal(false),
   prerelease: z.literal(false),
   body: z.string().nullish(),
@@ -40,6 +40,15 @@ const metadata = z.object({
 export function releaseFrom(value: unknown, current: string, os: string, arch: string) {
   const release = metadata.parse(value)
   const tag = release.tag_name
+  // Use the canonical repository from the pinned API response for both links.
+  // Do not follow arbitrary download URLs or parse links from release notes.
+  const suffix = '/tag/' + tag
+  const root = release.html_url.slice(0, -suffix.length)
+  if (
+    !release.html_url.endsWith(suffix) ||
+    !/^https:\/\/github\.com\/[\w-]+\/[\w-][\w.-]*\/releases$/.test(root)
+  )
+    throw Error('release URL')
   const tagged = release.assets.find((a) => a.name === assetName(os, arch, tag))
   // Only fall back for older releases. An invalid versioned asset must fail verification.
   const asset = tagged ?? release.assets.find((a) => a.name === assetName(os, arch))
@@ -52,11 +61,12 @@ export function releaseFrom(value: unknown, current: string, os: string, arch: s
     /^sha256:[a-f0-9]{64}$/.test(asset.digest)
   return {
     tag,
+    releaseUrl: release.html_url,
     available: newer(tag, current),
     notes: release.body?.trim().slice(0, 6000) || '',
     package: valid
       ? {
-          url: 'https://github.com/' + repo + '/releases/download/' + tag + '/' + asset.name,
+          url: root + '/download/' + tag + '/' + asset.name,
           size: asset.size,
           hash: asset.digest!.slice(7),
         }
@@ -156,6 +166,7 @@ export function registerUpdates(app: FastifyInstance, restart: () => void, conne
     return {
       current: version,
       tag: last?.tag,
+      releaseUrl: last?.releaseUrl,
       available: !!last?.available,
       notes: last?.available ? last.notes : '',
       portable: !!(launcher && stage),

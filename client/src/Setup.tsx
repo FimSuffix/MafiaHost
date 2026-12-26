@@ -5,7 +5,7 @@ import { TunnelGuide } from './TunnelGuide'
 import { IssuesLink } from './IssuesLink'
 import { rules } from './rules'
 import { Select } from './Select'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   Download,
@@ -29,7 +29,7 @@ import {
   ExternalLink,
   ShieldCheck,
 } from 'lucide-react'
-import { SceneSettings } from './Scene'
+import { SceneSettings, ThemePicker } from './Scene'
 import { QRCodeSVG } from 'qrcode.react'
 import { Brand, Language, Modal } from './main'
 import {
@@ -173,11 +173,7 @@ function Updates({ lock }: { lock: (v: boolean) => void }) {
           {(!info.portable || !info.verified) && (
             <p>
               {tr('Для цієї інсталяції доступне ручне оновлення.')}{' '}
-              <a
-                href={'https://github.com/FimSuffix/MafiaHost/releases/tag/' + info.tag}
-                target="_blank"
-                rel="noreferrer"
-              >
+              <a href={info.releaseUrl} target="_blank" rel="noreferrer">
                 {tr('Відкрити реліз на GitHub')}
               </a>
             </p>
@@ -313,6 +309,12 @@ export default function Setup() {
   }, [links?.play, links?.host])
   const [restore, setRestore] = useState(false)
   const [rolesOpen, setRolesOpen] = useState(false)
+  const stepsBar = useRef<HTMLElement>(null)
+  useLayoutEffect(() => {
+    // After using a footer button on a long page, keep the start of the new step in view.
+    const bar = stepsBar.current
+    if (bar && bar.getBoundingClientRect().top < 0) bar.scrollIntoView({ block: 'start' })
+  }, [step])
   const custom = useRef<Settings | undefined>(undefined)
   function selectFormat(index: number) {
     if (s.preset === customFormat) custom.current = s
@@ -510,26 +512,6 @@ export default function Setup() {
         <p>{tr('Можете закрити вкладку.')}</p>
       </div>
     )
-  const demoLink = (
-    <a
-      className="noir-sample"
-      href={
-        '/setup?demo=1&lang=' +
-        locale +
-        '&theme=' +
-        encodeURIComponent(s.theme) +
-        '&layout=' +
-        s.cardLayout +
-        '&seats=' +
-        s.seats
-      }
-      target="_blank"
-      rel="noreferrer"
-    >
-      <strong>{tr('Демо гри')}</strong>
-      <small>{tr('Спробуйте пульт, місце гравця й OBS без камери та мікрофона ↗')}</small>
-    </a>
-  )
   return (
     <div className="setup">
       <header>
@@ -537,9 +519,9 @@ export default function Setup() {
           <Brand />
           <div className="row">
             <Language />
-            <button className="ghost" onClick={() => show('help')}>
+            <button className="ghost" title={tr('Допомога')} onClick={() => show('help')}>
               <CircleHelp />
-              {tr('Допомога')}
+              <span>{tr('Допомога')}</span>
             </button>
             <button
               className="stop"
@@ -562,7 +544,7 @@ export default function Setup() {
           <h1>{tr('Майстер запуску')}</h1>
           <p>{tr('Підготуйте кімнату для гри в Мафію наживо')}</p>
         </section>
-        <nav>
+        <nav ref={stepsBar}>
           {steps.map((x, i) => (
             <button
               key={x}
@@ -578,7 +560,24 @@ export default function Setup() {
         {step === 0 && (
           <>
             {h && <Updates lock={lock} />}
-            {demoLink}
+            <a
+              className="noir-sample"
+              href={
+                '/setup?demo=1&lang=' +
+                locale +
+                '&theme=' +
+                encodeURIComponent(s.theme) +
+                '&layout=' +
+                s.cardLayout +
+                '&seats=' +
+                s.seats
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              <strong>{tr('Демо гри')}</strong>
+              <small>{tr('Спробуйте пульт, місце гравця й OBS без камери та мікрофона ↗')}</small>
+            </a>
             <section className="box diagnostic">
               <div className="row between title">
                 <h2>{tr('Стан системи')}</h2>
@@ -798,8 +797,8 @@ export default function Setup() {
         )}
         {step === 1 && (
           <section className="box pad">
+            <ThemePicker theme={s.theme} available={h?.themes} change={(theme) => update({ theme })} />
             <h2>{tr('Формат гри')}</h2>
-            {demoLink}
             <label className="row">
               <input type="checkbox" checked={restore} onChange={(e) => setRestore(e.target.checked)} />
               {tr('Відновити партію вручну')}
@@ -957,15 +956,11 @@ export default function Setup() {
             <details className="scene-config">
               <summary>
                 <Radio />
-                {tr('Тема та сцена OBS')}
+                {tr('Картки та сцена OBS')}
                 <small>{s.obsHeight}p</small>
                 <ChevronDown className="end" />
               </summary>
-              <SceneSettings
-                settings={s}
-                available={h?.themes}
-                change={(key, value) => update({ [key]: value })}
-              />
+              <SceneSettings settings={s} change={(key, value) => update({ [key]: value })} />
             </details>
             <details>
               <summary>
