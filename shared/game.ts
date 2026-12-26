@@ -6,6 +6,7 @@ import {
   dealDisplayMs,
   type Highlight,
   canSee,
+  mobPartners,
   canBuzz,
   speakingOrder,
   studioPortraits,
@@ -1274,6 +1275,10 @@ export function project(g: Game, s: Settings, user: User, me: number, online: nu
   const blockedActors = turn
     ? phaseSeats(g).filter((n) => (host || air || n === me) && blocked(g, n, g.phase))
     : []
+  if (turn && mob && user === 'play') {
+    for (const n of Object.values(g.night.ESCORT ?? {}))
+      if (mobPartners(g, me, n) && !blockedActors.includes(n)) blockedActors.push(n)
+  }
   const actions = vote ? g.votes : g.night[g.phase] || {}
   const team = g.phase === 'MAFIA' && active.includes(me) && mob
   const own = (map: Record<number, number>) => (map[me] !== undefined ? { [me]: map[me] } : {})

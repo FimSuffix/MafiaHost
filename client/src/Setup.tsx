@@ -510,6 +510,26 @@ export default function Setup() {
         <p>{tr('Можете закрити вкладку.')}</p>
       </div>
     )
+  const demoLink = (
+    <a
+      className="noir-sample"
+      href={
+        '/setup?demo=1&lang=' +
+        locale +
+        '&theme=' +
+        encodeURIComponent(s.theme) +
+        '&layout=' +
+        s.cardLayout +
+        '&seats=' +
+        s.seats
+      }
+      target="_blank"
+      rel="noreferrer"
+    >
+      <strong>{tr('Демо гри')}</strong>
+      <small>{tr('Спробуйте пульт, місце гравця й OBS без камери та мікрофона ↗')}</small>
+    </a>
+  )
   return (
     <div className="setup">
       <header>
@@ -558,22 +578,7 @@ export default function Setup() {
         {step === 0 && (
           <>
             {h && <Updates lock={lock} />}
-            <a
-              className="noir-sample"
-              href={
-                '/setup?demo=1&lang=' +
-                locale +
-                '&theme=' +
-                encodeURIComponent(s.theme) +
-                '&layout=' +
-                s.cardLayout
-              }
-              target="_blank"
-              rel="noreferrer"
-            >
-              <strong>{tr('Демо гри')}</strong>
-              <small>{tr('Спробуйте пульт, місце гравця й OBS без камери та мікрофона ↗')}</small>
-            </a>
+            {demoLink}
             <section className="box diagnostic">
               <div className="row between title">
                 <h2>{tr('Стан системи')}</h2>
@@ -794,6 +799,7 @@ export default function Setup() {
         {step === 1 && (
           <section className="box pad">
             <h2>{tr('Формат гри')}</h2>
+            {demoLink}
             <label className="row">
               <input type="checkbox" checked={restore} onChange={(e) => setRestore(e.target.checked)} />
               {tr('Відновити партію вручну')}

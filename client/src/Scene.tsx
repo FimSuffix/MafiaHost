@@ -37,7 +37,7 @@ export function SceneSettings({
             <strong>{tr('Мафія · Студійний нуар')}</strong>
             <small>
               {tr(
-                'Неофіційна тема з портретами Лебіги та гостей його ефірів. По два образи для кожної ролі.',
+                'Неофіційна тема з портретами Лебіги та гостей його ефірів. 24 портрети гравців і ведучий.',
               )}
             </small>
           </div>
@@ -45,6 +45,7 @@ export function SceneSettings({
       )}
       {(s.theme === 'newyear' || s.theme === 'halloween') && (
         <div className="season-preview" data-theme={s.theme} aria-hidden="true">
+          {s.theme === 'newyear' && <div className="snowfall" />}
           <Sparkles />
           {s.theme === 'newyear' ? tr('Новий рік') : tr('Гелловін')}
         </div>

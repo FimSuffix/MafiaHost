@@ -1651,3 +1651,29 @@ test('escort and doctor cannot repeat a target on the next night, including host
     assert.ok(!options().includes(7))
   }
 })
+
+test('only living mob partners lose a seduced teammate’s camera and see the private reason', () => {
+  for (const target of [1, 2]) {
+    const { g, s } = table()
+    g.players[6].role = 'mafia'
+    g.players[7].role = 'mafia'
+    g.players[7].status = 'ELIMINATED_VOTE'
+    g.night.ESCORT = { 5: target }
+    const peer = target === 1 ? 2 : 1
+    for (const phase of ['MAFIA', 'DON'] as const) {
+      g.phase = phase
+      const v = project(g, s, 'play', peer, [])
+      assert.deepEqual(v.blockedActors, [target])
+      assert.equal(v.players.find((p) => p.seat === target)?.camera, false)
+      assert.equal(canSee(g, peer, target), false)
+      assert.ok(canSee(g, peer, 7))
+      for (const viewer of [0, -1, target]) assert.ok(canSee(g, viewer, target))
+      for (const viewer of [3, 8]) assert.deepEqual(project(g, s, 'play', viewer, []).blockedActors, [])
+      assert.deepEqual(project(g, { ...s, obsNight: false }, 'broadcast', -1, []).blockedActors, [])
+      assert.equal(v.blocked, undefined)
+    }
+    g.phase = 'DAY'
+    assert.ok(canSee(g, peer, target))
+    assert.deepEqual(project(g, s, 'play', peer, []).blockedActors, [])
+  }
+})

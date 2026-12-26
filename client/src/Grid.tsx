@@ -2,7 +2,7 @@ import { tr } from './i18n'
 import { Brass, afterLayout, settleOverlay, useCardFX } from './Noir'
 import { playEffect } from './effects'
 import { cardAspect, arrange } from './fitCards'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   BadgeX,
   Eye,
@@ -43,6 +43,7 @@ import {
   canWithdraw,
   nominationTaken,
   studioPortraits,
+  themes,
   dealDisplayMs,
   canAnnotate,
   canReact,
@@ -70,65 +71,60 @@ type Toggle = (type: 'hidden' | 'muted' | 'interject', seat: number, value: bool
 
 type Portrait = { role?: Role; seat: number; v: View }
 
-export function Art({ role, seat, v, full = false }: Portrait & { full?: boolean }) {
+// In a square reveal or badge, show the centre of a landscape cell.
+// On a table card the same painting runs edge to edge, with no compositing.
+export function Art({ role, seat, v, card = false }: Portrait & { card?: boolean }) {
   const theme = v.settings.theme
-  if (['deco', 'midnight'].includes(theme))
-    return (
-      <div className={'art crest ' + theme}>
-        <div>{role ? <SymbolForRole role={role} /> : <Crown />}</div>
-      </div>
-    )
-  const holiday = theme === 'newyear' || theme === 'halloween'
   const cell =
     theme === 'lebiga' && role
       ? (v.players.find((p) => p.seat === seat && p.role === role)?.portrait ??
         v.dealCards?.find((p) => p.seat === seat && p.role === role)?.portrait ??
         studioPortraits[role][seat % studioPortraits[role].length])
       : 24
-  const pack = holiday || theme === 'club' || cell < 0 ? 'noir' : theme
+  const pack = cell < 0 ? 'noir' : theme
   const cols = pack === 'lebiga' ? 5 : 4
   const n = pack === 'lebiga' ? cell : (role ? Object.keys(roles).indexOf(role) : 7) * 2 + (seat % 2)
-  // Frame tall portraits inside their own cell, away from seams and hands.
-  const crop =
-    pack === 'lebiga'
+  // Keep original 4:3 framing and square reveals for both legacy casts.
+  // User-provided packs still use their original square atlas, too.
+  const wide =
+    Object.hasOwn(themes, pack) &&
+    ((pack !== 'noir' && pack !== 'lebiga') || (card && v.settings.cardLayout !== 'standard'))
+  const height = wide
+    ? cols === 5
+      ? 0.974
+      : 0.976
+    : pack === 'lebiga'
       ? 0.956
-      : !full && pack === 'noir' && (role === 'don' || role === 'escort')
+      : pack === 'noir' && (role === 'don' || role === 'escort')
         ? 0.74
         : 0.978
+  const width = wide && !card ? (height * 9) / 16 : height
+  const top = wide || pack === 'lebiga' ? (1 - height) / 2 : 0.01
   return (
     <div
-      className={'art' + (holiday && !full ? ' portrait ' + theme : '')}
+      className="art"
+      data-landscape={(wide && card) || undefined}
       style={{
-        backgroundImage: 'url(/assets/themes/' + pack + '/roles.png)',
-        backgroundSize: (cols * 100) / crop + '% ' + (cols * 100) / crop + '%',
+        backgroundImage: 'url(/assets/themes/' + pack + (wide ? '/wide.webp)' : '/roles.png)'),
+        backgroundSize: (cols * 100) / width + '% ' + (cols * 100) / height + '%',
         backgroundPosition:
-          (((n % cols) + (1 - crop) / 2) * 100) / (cols - crop) +
+          (((n % cols) + (1 - width) / 2) * 100) / (cols - width) +
           '% ' +
-          ((Math.floor(n / cols) + (pack === 'lebiga' ? (1 - crop) / 2 : 0.01)) * 100) / (cols - crop) +
+          ((Math.floor(n / cols) + top) * 100) / (cols - height) +
           '%',
       }}
     />
   )
 }
 type Person = View['players'][number]
-// Each wide scene provides two illustrated wings around the original square
-// portrait. Derive the setting only from the role this viewer already knows.
-const settingsByRole = { civil: 0, mafia: 1, don: 2, sheriff: 3, doctor: 4, maniac: 5, escort: 6 }
 
-function SeatPortrait({ v, role, seat, final }: Portrait & { final: boolean }) {
-  const cell = role ? settingsByRole[role] : 7
-  const crest = ['deco', 'midnight'].includes(v.settings.theme)
-  // Trim a half percent at each edge to keep neighbouring atlas cells out.
-  const plate =
-    (((cell % 2) + 0.005) * 100) / 1.01 + '% ' + ((Math.floor(cell / 2) + 0.005) * 100) / 3.01 + '%'
+function SeatPortrait({ final, ...portrait }: Portrait & { final: boolean }) {
   return (
     <div
-      className={(final && seat ? 'final-portrait' : 'sitter') + ' seat-portrait'}
+      className={(final && portrait.seat ? 'final-portrait' : 'sitter') + ' seat-portrait'}
       data-private
-      data-crest={crest || undefined}
-      style={{ '--plate': plate } as CSSProperties}
     >
-      <Art role={role} seat={seat} v={v} full />
+      <Art {...portrait} card />
     </div>
   )
 }
@@ -579,6 +575,14 @@ function Tile({
             <Icon />
           </div>
           <strong>{tr(statuses[p.status])}</strong>
+        </div>
+      ) : blockedTurn && !p.visible && v.user === 'play' && p.seat !== v.me ? (
+        <div className="seduced-partner" data-private title={tr('Спокусниця · пропуск ходу')}>
+          <SeatPortrait role="escort" seat={0} v={v} final={false} />
+          <strong>
+            <Ban aria-hidden="true" />
+            <span>{tr('Спокусниця · пропуск ходу')}</span>
+          </strong>
         </div>
       ) : !p.visible && !shooting ? (
         <Moon className="placeholder" />

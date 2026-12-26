@@ -83,6 +83,10 @@ try {
   const mafia = page.getByLabel('Мафія', { exact: true })
   const doctor = page.getByLabel('Лікар', { exact: true })
   await page.getByLabel('Кількість місць').fill('11')
+  assert.equal(
+    await page.locator('.noir-sample').evaluate((a) => new URL(a.href).searchParams.get('seats')),
+    '11',
+  )
   await page.getByLabel('Промова, секунд').fill('50')
   await page.getByText('Шоу-гра', { exact: true }).click()
   assert.equal(await doctor.inputValue(), '0')

@@ -13,7 +13,39 @@ import {
 } from '../../shared/model'
 import { tr } from './i18n'
 
-const cast = ['Олеся', 'Лев', 'Віра', 'Мирон', 'Адель', 'Максим', 'Софія', 'Данило']
+const cast = [
+  'Олеся',
+  'Лев',
+  'Віра',
+  'Мирон',
+  'Адель',
+  'Максим',
+  'Софія',
+  'Данило',
+  'Катерина',
+  'Роман',
+  'Анна',
+  'Богдан',
+  'Дарина',
+  'Тарас',
+  'Марта',
+]
+export const demoSizes = Array.from({ length: cast.length - 3 }, (_, i) => i + 4)
+function demoRoles(seats: number) {
+  // Keep a sheriff, doctor and Don even at the smallest table. On larger
+  // tables let the team continue playing after one mobster is voted out.
+  return {
+    sheriff: 1,
+    mafia: seats === 4 ? 0 : seats >= 9 ? 2 : 1,
+    doctor: 1,
+    don: 1,
+    escort: Number(seats >= 5),
+    maniac: Number(seats >= 6),
+  }
+}
+function guest(name: string, seat: number) {
+  return { name: tr(name), seat, status: 'ALIVE' as const, fouls: 0 }
+}
 export const chapters = {
   lobby: 'Лобі',
   deal: 'Роздача ролей',
@@ -39,18 +71,19 @@ export interface Practice {
   locked?: boolean
 }
 
-function create(): Practice {
+function create(count: number): Practice {
+  const seats = demoSizes.includes(count) ? count : 8
   const settings: Settings = {
     ...preset(1),
-    seats: cast.length,
+    seats,
     peaceful: true,
     spoilers: true,
     sfx: false,
-    roles: { sheriff: 1, mafia: 1, doctor: 1, don: 1, escort: 1, maniac: 1 },
+    roles: demoRoles(seats),
   }
   const game = lobby(settings)
   // Localize the fictional cast before the rules record names in verdicts and the history.
-  game.players = cast.map((name, i) => ({ name: tr(name), seat: i + 1, status: 'ALIVE', fouls: 0 }))
+  game.players = cast.slice(0, seats).map((name, i) => guest(name, i + 1))
   return { game, settings }
 }
 
@@ -110,15 +143,27 @@ export function interact(room: Practice, seat: number, a: Action) {
     case 'composition':
       if (a.roles) s.roles = a.roles
       return
-    case 'addSeat':
-      if (s.seats < 15) s.seats++
+    case 'addSeat': {
+      if (seat || g.phase !== 'LOBBY' || s.seats >= cast.length) return
+      const name = cast.find((name) => !g.players.some((p) => p.name === tr(name)))!
+      g.players.push(guest(name, ++s.seats))
       return
-    case 'removeSeat':
-      if (a.seat && s.seats > g.players.length && !g.players.some((p) => p.seat === a.seat)) {
-        for (const p of g.players) if (p.seat > a.seat) p.seat--
-        s.seats--
-      }
+    }
+    case 'remove':
+    case 'removeSeat': {
+      if (seat || g.phase !== 'LOBBY') throw Error('Склад демо можна змінювати в лобі.')
+      if (s.seats <= 4) throw Error('Потрібно щонайменше 4 гравці')
+      if (!a.seat || !g.players.some((p) => p.seat === a.seat)) return
+      g.players = g.players.filter((p) => p.seat !== a.seat)
+      g.players.forEach((p, i) => (p.seat = i + 1))
+      s.seats--
+      if (
+        Object.values(s.roles).reduce((a, b) => a + b, 0) > s.seats ||
+        2 * (s.roles.mafia + s.roles.don) >= s.seats
+      )
+        s.roles = demoRoles(s.seats)
       return
+    }
     case 'swap': {
       const p = g.players.find((p) => p.seat === a.seat)
       const q = g.players.find((p) => p.seat === a.target)
@@ -132,11 +177,10 @@ export function interact(room: Practice, seat: number, a: Action) {
       room.locked = !!a.value
       return
     case 'newGame':
-      Object.assign(room, create(), { locked: false })
+      Object.assign(room, create(s.seats), { settings: s, locked: false })
       return
-    case 'remove':
     case 'leave':
-      throw Error('У демо склад гравців фіксований.')
+      throw Error('Склад демо можна змінювати в лобі.')
     case 'mvp':
       play(room, seat, a)
       mvp(room)
@@ -164,7 +208,14 @@ export function step(room: Practice) {
   if (g.phase === 'VOTE') return ballot(room)
   if (g.phase === 'DEAL' && g.players.some((p) => !p.role)) return host('dealRest')
   if (g.phase === 'SPEECH' && !g.turnDone) {
-    const targets = g.day === 1 ? [2, 7] : g.day === 2 ? [6, 4] : [4, 7]
+    const targets =
+      g.day === 1
+        ? s.seats === 4
+          ? [4, 2]
+          : [2, 7]
+        : g.players
+            .filter((p) => p.role === 'maniac' || p.role === 'don' || p.role === 'mafia')
+            .map((p) => p.seat)
     const available = g.players.filter(
       (p) => alive(p) && p.seat !== g.speaker && !g.nominees.includes(p.seat),
     )
@@ -178,10 +229,10 @@ export function step(room: Practice) {
   if (!g.meeting && !g.turnDone && nightTurns.includes(g.phase) && actors(g).length) {
     const view = perspective(room, 0)
     const moves: Record<string, number> = {
-      ESCORT: g.day === 1 ? 7 : 4,
+      ESCORT: g.day === 1 ? (s.seats >= 9 ? 3 : 7) : 4,
       MAFIA: 8,
       DON: 1,
-      SHERIFF: 4,
+      SHERIFF: g.players.find((p) => p.role === 'don')?.seat ?? 4,
       DOCTOR: 1,
       DOCTOR_CHECK: 6,
       MANIAC: 0,
@@ -249,10 +300,10 @@ export function chapter(g: Game): Chapter {
   }
 }
 
-export function example(at: Chapter) {
-  const room = create()
+export function example(at: Chapter, count = 8) {
+  const room = create(count)
   const g = room.game
-  for (let i = 0; i < 150; i++) {
+  for (let i = 0; i < 400; i++) {
     if (
       chapter(g) === at &&
       g.phase !== 'BEFORE_DEFENSE' &&

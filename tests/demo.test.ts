@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { chapter, chapters, example, interact, perspective, step, type Chapter } from '../client/src/demoGame'
+import {
+  chapter,
+  chapters,
+  example,
+  interact,
+  perspective,
+  step,
+  type Chapter,
+} from '../client/src/demoGame'
 
 test('each demo chapter is reachable without sharing state or opening cameras', () => {
   for (const key of Object.keys(chapters) as Chapter[]) {
@@ -45,4 +53,32 @@ test('demo reaches discussion and counts real and simulated MVP votes', () => {
   interact(visitor, 2, { type: 'mvp', value: 1, target: 3 })
   assert.equal(visitor.game.mvp, 1)
   assert.equal(visitor.game.mvpResult?.count, 7)
+})
+
+test('all table sizes reach every demo chapter with matching seats and simulated voters', () => {
+  for (let n = 4; n <= 15; n++) {
+    const room = example('lobby', n)
+    const reached = new Set<Chapter>()
+    for (let i = 0; i < 200 && !room.game.mvp; i++) {
+      reached.add(chapter(room.game))
+      assert.equal(room.game.players.length, n)
+      assert.equal(room.settings.seats, n)
+      step(room)
+    }
+    assert.deepEqual([...reached].sort(), Object.keys(chapters).sort())
+    assert.equal(room.game.mvpResult?.total, n + 1)
+    assert.equal(Object.keys(room.game.ballots![0].votes).length, n)
+  }
+  const lobby = example('lobby', 4)
+  interact(lobby, 0, { type: 'addSeat' })
+  assert.equal(lobby.game.players.length, 5)
+  interact(lobby, 0, { type: 'remove', seat: 2 })
+  assert.deepEqual(
+    lobby.game.players.map((p) => p.seat),
+    [1, 2, 3, 4],
+  )
+  assert.equal(lobby.settings.seats, 4)
+  assert.throws(() => interact(lobby, 0, { type: 'remove', seat: 2 }))
+  step(lobby)
+  assert.equal(lobby.game.phase, 'DEAL')
 })

@@ -528,6 +528,15 @@ export function cameraAllowed(g: Game, seat: number, broadcast = false) {
   if (broadcast && seat === g.streamer) return true
   return (!p.hidden || (broadcast && alive(p))) && (alive(p) || inDiscussion(g))
 }
+// The shared night channel stays open for the other living mobsters. The
+// same rule drives LiveKit subscriptions and the private replacement card.
+export function mobPartners(g: Game, viewer: number, seat: number) {
+  return (
+    viewer !== seat &&
+    (g.phase === 'MAFIA' || g.phase === 'DON') &&
+    [seat, viewer].every((n) => g.players.some((p) => p.seat === n && alive(p) && isMob(p.role)))
+  )
+}
 export function canSee(g: Game, viewer: number, seat: number) {
   if (seat === 0) return true
   const p = g.players.find((x) => x.seat === seat)
@@ -538,8 +547,7 @@ export function canSee(g: Game, viewer: number, seat: number) {
   if (g.phase === 'WAKE') return viewer <= 0 || viewer === seat
   if (viewer <= 0 || viewer === seat || !nights.includes(g.phase)) return true
   return (
-    ['MAFIA', 'DON'].includes(g.phase) &&
-    [seat, viewer].every((n) => g.players.some((p) => p.seat === n && alive(p) && isMob(p.role)))
+    mobPartners(g, viewer, seat) && (g.meeting || !Object.values(g.night.ESCORT ?? {}).includes(seat))
   )
 }
 export type Action = {

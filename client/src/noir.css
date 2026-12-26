@@ -406,92 +406,85 @@
 .table[data-theme='club'] .tile .placeholder.lucide-user-round {
   opacity: 0;
 }
-/* The original portrait stays square inside a full-bleed, 16:9 illustration.
-   The flexible grid can trim the scenery at the sides, never the face. */
+/* Original camera placeholders for classic 4:3 tables and custom sets. */
 .seat-portrait {
   position: absolute;
   inset: 0;
+  overflow: hidden;
   container-type: size;
   pointer-events: none;
-  overflow: hidden;
   background: #111317;
 }
-.seat-portrait:not([data-crest])::before {
-  content: '';
+.sitter .art {
+  width: 100%;
+  border-radius: 0;
   position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  width: max(100cqw, 177.778cqh);
-  aspect-ratio: 16 / 9;
-  background: url('/assets/themes/wide-scenes.webp') var(--plate) / 202.02% 404.04% no-repeat;
+  top: 48%;
+  left: 0;
+  translate: 0 -39%;
 }
-.seat-portrait .art {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  translate: -50% -50%;
-  width: min(100cqh, 100cqw);
+.final-portrait {
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #39282a, #0c0c10 80%);
+}
+.final-portrait .art {
+  width: min(100cqw, 100cqh);
   border-radius: 0;
 }
-.seat-portrait .art:not(.crest) {
-  mask-image: linear-gradient(90deg, transparent, #000 19% 81%, transparent);
-}
-.seat-portrait .art.crest {
-  width: 100%;
-  height: 100%;
-  aspect-ratio: auto;
-}
-.seat-portrait .art.crest > div {
-  width: 55cqmin;
-}
-.seat-portrait .art.midnight > div {
-  width: 67cqmin;
-}
-.seat-portrait .art.crest::before,
-.seat-portrait .art.crest::after {
-  content: '';
+.seat-portrait .art[data-landscape] {
   position: absolute;
-  width: max(0px, 50cqw - 46cqh);
-  height: 21%;
-  border-block: 1px solid var(--foil);
-  background: linear-gradient(transparent 46%, var(--foil) 46% 54%, transparent 54%);
-  opacity: 0.55;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: 177.778cqh;
+  height: 100%;
+  aspect-ratio: 16/9;
 }
-.seat-portrait .art.crest::before {
-  left: 3%;
-}
-.seat-portrait .art.crest::after {
-  right: 3%;
-}
-[data-theme='club'] .seat-portrait::before {
-  filter: sepia(0.52) brightness(0.85);
-}
-[data-theme='lebiga'] .seat-portrait::before {
-  filter: saturate(0.75);
-}
-[data-theme='newyear'] .seat-portrait::after,
-[data-theme='halloween'] .seat-portrait::after {
-  content: '';
+.seduced-partner {
+  pointer-events: none;
   position: absolute;
   inset: 0;
-  background:
-    var(--edge) left center / auto 100% no-repeat,
-    var(--edge) right center / auto 100% no-repeat;
-  mask-image: linear-gradient(90deg, #000 12%, transparent 32% 68%, #000 88%);
+  display: grid;
+  place-items: center;
+  background: #291324;
 }
-[data-theme='newyear'] .seat-portrait {
-  --edge: url(/assets/seasons/newyear-frame.svg);
+.seduced-partner .art {
+  filter: sepia(0.75) hue-rotate(280deg) saturate(1.9) brightness(0.8);
 }
-[data-theme='halloween'] .seat-portrait {
-  --edge: url(/assets/seasons/halloween-frame.svg);
+.seduced-partner strong {
+  z-index: 1;
+  margin-top: 12cqmin;
+  display: flex;
+  align-items: center;
+  gap: 0.42em;
+  padding: 0.28em 0.6em;
+  background: #320b25ef;
+  border: 1px solid #ff86bb;
+  border-radius: 5px;
+  color: #ffe1f1;
+  font-size: clamp(10px, 7cqmin, 23px);
+  text-align: center;
 }
-@container (aspect-ratio < 1) {
-  .seat-portrait .art:not(.crest) {
-    mask-image: linear-gradient(transparent, #000 15% 85%, transparent);
+.seduced-partner strong svg {
+  color: #ff91ca;
+  width: 1.35em;
+  height: 1.35em;
+  flex: none;
+}
+@container (max-width:190px) or (max-height:95px) {
+  .seduced-partner strong {
+    margin-top: 0;
+    padding: 0.2em;
+    font-size: clamp(12px, 21cqmin, 20px);
+    border-radius: 50%;
   }
-  .seat-portrait:not([data-crest])::before {
-    filter: brightness(0.45);
+  .seduced-partner strong span {
+    position: absolute;
+    clip-path: inset(100%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
   }
 }
 .table .tile:has(video[data-playing]:not([hidden])) :is(.sitter, .placeholder) {
@@ -1071,7 +1064,6 @@
 }
 .table[data-lite] .tile .brass,
 .table[data-lite] .tile .seal,
-.table[data-lite] .deal .crest > div,
 .table[data-lite] .deal-reveal > div,
 .table[data-lite] .morning-report,
 .table[data-lite] .victor,
@@ -1628,5 +1620,92 @@
     font-size: 12px;
     padding: 3px 6px;
     min-height: 28px;
+  }
+}
+
+/* Two small repeated textures move behind the table, independently of the
+   camera tiles. A whole pattern height per cycle keeps the loop seamless. */
+:is(.table, .scene-content .table.obs)[data-theme='newyear'] {
+  background:
+    linear-gradient(180deg, #031b27a6, #03233144 46%, #03131dc9),
+    var(--season) center / cover,
+    #061e2b;
+}
+.snowfall {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.snowfall::before,
+.snowfall::after {
+  content: '';
+  position: absolute;
+  --step: 250px;
+  inset: calc(-1 * var(--step)) -30px 0;
+  background: url('/assets/seasons/flakes.svg') 0 0 / var(--step) var(--step);
+  opacity: 0.72;
+}
+.snowfall::after {
+  --step: 373px;
+  background-position: 100px 125px;
+  opacity: 0.54;
+}
+.table[data-theme='newyear'] :is(.air-header, .bar) {
+  background: linear-gradient(100deg, #041a22ed, #112f3eb8 50%, #041e27ed);
+  border-radius: 8px 8px 0 0;
+}
+.table[data-theme='newyear'] :is(.air-header, .bar)::after {
+  content: '';
+  position: absolute;
+  pointer-events: none;
+  bottom: -5px;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background:
+    radial-gradient(circle at 8px 5px, #fff7d7 1px, #ffbd5e 2px, #ffc46644 3px, transparent 5px),
+    radial-gradient(circle at 44px 5px, #ffe6da 1px, #ed4d50 2px, #ff565633 3px, transparent 5px),
+    radial-gradient(circle at 80px 5px, #cefff1 1px, #50d9be 2px, #38ddba44 3px, transparent 5px);
+  background-size: 108px 10px;
+  filter: drop-shadow(0 0 3px #ffca72);
+}
+@media (prefers-reduced-motion: no-preference) {
+  :not([data-lite]) > .snowfall::before {
+    animation: snow-drift 14s linear infinite;
+  }
+  :not([data-lite]) > .snowfall::after {
+    animation: snow-drift 9s -3s linear infinite;
+  }
+  .table[data-theme='newyear']:not([data-lite]) .season-trim g circle:first-of-type,
+  .table[data-theme='newyear']:not([data-lite]) :is(.air-header, .bar)::after {
+    animation: garland-glow 2.4s ease-in-out infinite alternate;
+  }
+  .table[data-theme='newyear']:not([data-lite]) .season-trim g:nth-child(odd) circle:first-of-type {
+    animation-delay: -2.4s;
+  }
+}
+@keyframes garland-glow {
+  from {
+    opacity: 0.62;
+  }
+  to {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px #ffcc6f);
+  }
+}
+@keyframes snow-drift {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  35% {
+    transform: translate3d(22px, calc(var(--step) * 0.35), 0);
+  }
+  75% {
+    transform: translate3d(-18px, calc(var(--step) * 0.75), 0);
+  }
+  100% {
+    transform: translate3d(0, var(--step), 0);
   }
 }

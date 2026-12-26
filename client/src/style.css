@@ -1760,8 +1760,7 @@ input.volume-track::-moz-range-thumb {
   color: #ffdc9c;
 }
 
-.role-icon,
-.art.crest .role-icon {
+.role-icon {
   color: var(--ink);
 }
 .bubble {
@@ -2085,61 +2084,6 @@ button.off:hover:enabled {
 }
 
 /* Two illustrated emblems with distinct Art Deco and late-night treatments */
-.art.crest {
-  --foil: #efc17d;
-  --ink: #291d19;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  background:
-    radial-gradient(ellipse, #291d19fa 0 43%, transparent 72%),
-    repeating-conic-gradient(from 15deg, #dbac7066 0 1deg, #412d20 1deg 3deg, #181311 3deg 10deg);
-  box-shadow:
-    inset 0 0 0 1px #f7ce87a8,
-    inset 0 0 0 5px #181515,
-    inset 0 0 0 6px #d7a466;
-}
-.crest > div {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 58%;
-  aspect-ratio: 1;
-  rotate: 45deg;
-  border: 1px solid var(--foil);
-  background: linear-gradient(125deg, #ffffff17, transparent 55%), var(--ink);
-  box-shadow:
-    0 0 0 5px var(--ink),
-    0 0 0 6px var(--foil),
-    0 0 24px #0009;
-}
-.art.crest svg {
-  width: 83%;
-  height: 83%;
-  rotate: -45deg;
-  color: var(--foil);
-  filter: drop-shadow(0 0 5px #f2bb5840);
-}
-.art.crest.midnight {
-  --foil: #6af2fb;
-  --ink: #12152d;
-  background:
-    repeating-linear-gradient(0deg, transparent 0 9px, #939bed29 10px 11px),
-    radial-gradient(ellipse at 40% 100%, #982d67, #1e2350 60%, #111125);
-}
-.crest.midnight > div {
-  width: 74%;
-  border-radius: 50%;
-  box-shadow:
-    0 0 0 4px #141426,
-    0 0 12px 5px #40ecff98,
-    inset 0 0 30px #d147a9b8;
-}
-.art.crest.midnight svg {
-  width: 72%;
-  height: 72%;
-  filter: drop-shadow(2px 1px 2px #ef62b5);
-}
 .table[data-theme='deco'] {
   --accent: #bb7e35;
   background: #191411;
@@ -2156,22 +2100,6 @@ button.off:hover:enabled {
 }
 .table[data-theme='midnight'] .tile {
   border-radius: 18px;
-}
-
-.deal .crest > div {
-  animation: unseal 0.65s ease-out;
-}
-@keyframes unseal {
-  from {
-    scale: 0.6;
-    opacity: 0.1;
-    rotate: -15deg;
-  }
-  to {
-    scale: 1;
-    opacity: 1;
-    rotate: 45deg;
-  }
 }
 
 /* The broadcast has its own chrome. Role graphics are only sent with spoilers enabled. */
@@ -3047,16 +2975,14 @@ button.off:hover:enabled {
   color: #ffc3bd;
   background: #39191e;
 }
-[data-theme='newyear'],
-.art.portrait.newyear {
+[data-theme='newyear'] {
   --season: url('/assets/seasons/newyear.svg');
   --season-bg: #061f23;
   --season-light: #ffda8d;
   --season-panel: #0b3538;
   --season-accent: #83edcd;
 }
-[data-theme='halloween'],
-.art.portrait.halloween {
+[data-theme='halloween'] {
   --season: url('/assets/seasons/halloween.svg');
   --season-bg: #170f24;
   --season-light: #ffbe78;
@@ -3064,6 +2990,9 @@ button.off:hover:enabled {
   --season-accent: #ff9b4a;
 }
 .season-preview {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3152,30 +3081,6 @@ button.off:hover:enabled {
 .table:is([data-theme='newyear'], [data-theme='halloween']) .placeholder {
   color: var(--season-accent);
   opacity: 0.67;
-}
-.portrait {
-  position: relative;
-  isolation: isolate;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--season-light);
-}
-.portrait:after,
-.portrait:before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-.portrait:before {
-  background: linear-gradient(155deg, var(--season-panel), transparent 65%, var(--season-accent));
-  mix-blend-mode: color;
-  opacity: 0.64;
-}
-.portrait.newyear:after {
-  background: url(/assets/seasons/newyear-frame.svg) center/cover;
-}
-.portrait.halloween:after {
-  background: url(/assets/seasons/halloween-frame.svg) center/cover;
 }
 @media (max-width: 560px) {
   .scene-fields {

@@ -1,9 +1,20 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, ChevronLeft, Clapperboard, Eye, Pause, Play, RotateCcw, X } from 'lucide-react'
+import {
+  ArrowRight,
+  ChevronLeft,
+  Clapperboard,
+  Eye,
+  Pause,
+  Play,
+  RotateCcw,
+  UsersRound,
+  X,
+} from 'lucide-react'
 import { themes, type Act } from '../../shared/model'
 import {
   chapter,
   chapters,
+  demoSizes,
   example,
   interact,
   perspective,
@@ -17,7 +28,7 @@ import './demo.css'
 
 const query = new URLSearchParams(location.search)
 function initial() {
-  const room = example('day')
+  const room = example('day', Number(query.get('seats')))
   const theme = query.get('theme'),
     layout = query.get('layout')
   if (theme && Object.hasOwn(themes, theme)) room.settings.theme = theme
@@ -69,10 +80,12 @@ export default function Demo() {
           ? 'Перевірку завершено. Натисніть «Далі», щоб продовжити.'
           : phase === 'DECIDE'
             ? 'Ведучий запускає відлік для голосування.'
-            : help[at]
-  function jump(to: Chapter) {
+            : at === 'doctor' && !room.settings.roles.maniac
+              ? 'Лікар обирає, кого лікувати. Вибір можна змінити до підтвердження.'
+              : help[at]
+  function jump(to: Chapter, count = room.settings.seats) {
     run(false)
-    const next = example(to)
+    const next = example(to, count)
     const { theme, cardLayout, obsHeight, obsBar, effects, spoilers, obsNight } = room.settings
     Object.assign(next.settings, { theme, cardLayout, obsHeight, obsBar, effects, spoilers, obsNight })
     setRoom(next)
@@ -96,6 +109,7 @@ export default function Demo() {
       remember([...past, room])
     }
     const copy = structuredClone(previous)
+    copy.settings.theme = room.settings.theme
     if (copy.game.timer.end) copy.game.timer.end = Date.now() + 1000 * copy.game.timer.seconds
     setRoom(copy)
   }
@@ -118,6 +132,10 @@ export default function Demo() {
     run(false)
     if (type === 'undo' || type === 'redo') return travel(type === 'undo')
     if (type === 'newGame') return jump('lobby')
+    if (type === 'theme' && typeof extra?.value === 'string') {
+      setRoom({ ...room, settings: { ...room.settings, theme: extra.value } })
+      return
+    }
     change((draft) => interact(draft, seat, { type, ...extra }))
   }
   useEffect(() => {
@@ -178,6 +196,33 @@ export default function Demo() {
               {Object.entries(chapters).map(([k, v]) => (
                 <option key={k} value={k}>
                   {tr(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="demo-theme">
+            <select
+              aria-label={tr('Тема')}
+              value={room.settings.theme}
+              onChange={(e) => act('theme', { value: e.target.value })}
+            >
+              {Object.entries(themes).map(([id, name]) => (
+                <option key={id} value={id}>
+                  {tr(name)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="demo-size" title={tr('Кількість місць')}>
+            <UsersRound />
+            <select
+              aria-label={tr('Кількість місць')}
+              value={room.settings.seats}
+              onChange={(e) => jump(at, +e.target.value)}
+            >
+              {demoSizes.map((n) => (
+                <option key={n} value={n}>
+                  {n}
                 </option>
               ))}
             </select>

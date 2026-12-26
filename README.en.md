@@ -25,8 +25,10 @@ Host a live game of Mafia with webcams, a moderator panel and a separate OBS sce
 
 ## Try the game without a camera
 
-Open **System → Game demo** in the setup wizard. Eight simulated players are already seated. The demo runs in its own tab without creating a room, connecting to a match or asking for a camera or microphone.
+Open **Game demo** from the system or game format step in the setup wizard. The demo seats as many simulated players as you selected in the wizard. The demo runs in its own tab without creating a room, connecting to a match or asking for a camera or microphone.
 
+- Use the top bar to switch themes without losing your turn. Pick **4–15 seats** to restart the current chapter at another table size. The demo chooses a sample role mix so you can explore all chapters.
+- In the demo lobby, use the host’s lineup controls to add a simulated player. Right-click a card and choose **Remove seat** to remove one.
 - Switch between the host, any player and OBS to see the same move from different perspectives.
 - Choose one of 16 chapters, from the lobby through the MVP vote. Try nominating someone, investigating a player at night or voting.
 - Use **Next** to let the demo make a move, **Autoplay** for a guided game or the back arrow to undo a step. Selecting a chapter resets the table to that example.
@@ -110,7 +112,7 @@ Each night pauses at **The city falls asleep**. Start introductions on the first
 | Role | What to do |
 |---|---|
 | Seductress | Act first. Block another player’s actions for this night. Their phases still occur, but the host advances without choosing for them. The same target cannot be blocked on consecutive nights. |
-| Mafia | Agree on one target with the Don. Teammates are eligible. Choose **Hold fire** if allowed. Unblocked members can still act. |
+| Mafia | Agree on one target with the Don. Teammates are eligible. Choose **Hold fire** if allowed. Unblocked members can still act. On the Mafia and Don turns, living teammates see a Seductress card in place of a blocked member’s camera, including a blocked Don. Host and OBS camera access stays the same. |
 | Don | Join the team’s choice and investigate a living or eliminated player for the Sheriff on your own turn. |
 | Sheriff | Investigate a living or eliminated player for Mafia membership. A positive result reveals the faction, without identifying the Don. |
 | Doctor | Protect one person against both attacks. Never heal the same player on consecutive nights, even yourself. Set a self-heal limit or leave it at zero for unlimited use. If the match includes a Serial Killer, investigate separately after healing. Finding the killer does not prevent the attack. |
@@ -182,7 +184,7 @@ Actual resolution depends on hardware and bandwidth. Sending 1080p increases CPU
 
 ### Themes and sound
 
-**Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. The [studio portraits](client/public/assets/themes/lebiga/roles.png) are inspired by guests from several streams. Roles are fictional.
+**Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. All seven themes have their own illustrated casts and full panoramic 16:9 cards. Original and Studio keep their original 4:3 framing. New Year adds snowfall behind the table and twinkling lights in the header. The decorations stay still with enhanced animations off. The [studio portraits](client/public/assets/themes/lebiga/roles.png) are inspired by guests from several streams. Roles are fictional.
 
 Custom assets belong in `client/public/assets` before building, or `client/dist/assets` in an extracted Windows or Linux package. On Mac include assets before signing. Copy `themes/noir/roles.png` to a new lowercase theme directory. The 4 × 4 sheet has pairs of portraits in order for Civilian, Mafia, Don, Sheriff, Doctor, Serial Killer, Seductress and host.
 

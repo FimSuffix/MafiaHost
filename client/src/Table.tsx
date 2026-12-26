@@ -674,6 +674,20 @@ function Edit({
           {tr('Вилучити через дисконект')}
         </button>
       )}
+      {!invite && v.phase === 'LOBBY' && (
+        <button
+          className="danger"
+          disabled={v.settings.seats <= 4}
+          onClick={() => {
+            act('removeSeat', { seat })
+            close()
+          }}
+        >
+          <UserMinus />
+          {tr('Прибрати місце №')}
+          {seat}
+        </button>
+      )}
       {invite && (
         <button className="danger" onClick={() => confirm(true)}>
           <UserMinus />
@@ -1464,6 +1478,7 @@ export default function Table({
       style={{ '--accent': settings.accent } as CSSProperties}
     >
       <Club />
+      {settings.theme === 'newyear' && <div className="snowfall" aria-hidden="true" />}
       {me?.role && (
         <div className="role-scene">
           <Art role={me.role} v={v} seat={me.seat} />
