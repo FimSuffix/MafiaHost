@@ -1,6 +1,12 @@
 name: macOS apps
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: Build both apps or retry Apple Silicon alone on a specific runner
+        type: choice
+        default: both
+        options: [both, macos-15, macos-26]
   push:
     branches: [main]
 permissions:
@@ -11,12 +17,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - runner: macos-15
-            arch: arm64
-          - runner: macos-26-intel
-            arch: x64
-    runs-on: ${{ matrix.runner }}
+        arch: ${{ fromJSON((!inputs.target || inputs.target == 'both') && '["arm64","x64"]' || '["arm64"]') }}
+    runs-on: ${{ matrix.arch == 'x64' && 'macos-26-intel' || inputs.target == 'macos-15' && 'macos-15' || 'macos-26' }}
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
