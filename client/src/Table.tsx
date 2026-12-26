@@ -75,7 +75,7 @@ import {
 } from '../../shared/model'
 import { BroadcastViewport, SceneSettings, SeasonTrim } from './Scene'
 import { rules } from './rules'
-import { BallotHistory, LiveVotes } from './Ballots'
+import { BallotHistory, LiveVotes, Results, useResults } from './Ballots'
 import { Composition, SwapRoles, Announcement, HostInspection, Finale } from './GameUI'
 import { useOutputDevice } from './output'
 import { useKeepAwake } from './connection'
@@ -926,6 +926,7 @@ export default function Table({
       } else socket.current!.emit('act', { type, ...extra, ...approval })
     } else warn(tr('Немає зв’язку. Після відновлення повторіть дію.'))
   }
+  const results = useResults(v, act)
   function react(seat: number, reaction: ReactionData) {
     pop((old) => ({ ...old, [seat]: reaction }))
     setTimeout(
@@ -1525,9 +1526,20 @@ export default function Table({
           )}
           <div className="row phase">
             {round && <b>{round}</b>}
-            <strong>
-              {v.phase === 'LOBBY' && v.locked ? tr('Лобі закрито') : gameText(phaseLabel(v))}
-            </strong>
+            {results ? (
+              <button
+                className="reopen-result"
+                title={tr('Відкрити результати голосування')}
+                onClick={results.toggle}
+                aria-haspopup="dialog"
+              >
+                <ChartColumn /> <strong>{gameText(phaseLabel(v))}</strong>
+              </button>
+            ) : (
+              <strong>
+                {v.phase === 'LOBBY' && v.locked ? tr('Лобі закрито') : gameText(phaseLabel(v))}
+              </strong>
+            )}
             {floorControl(v.phase) && floorLabel && <small>{floorLabel}</small>}
             {!final && !untimed && <time>{time}</time>}
           </div>
@@ -1632,12 +1644,8 @@ export default function Table({
         </div>
       )}
 
-      <LiveVotes
-        key={[v.phase, v.speaker, v.outcome?.ballot, v.outcome?.message].join('/')}
-        v={v}
-        seconds={seconds}
-        act={act}
-      />
+      <LiveVotes v={v} seconds={seconds} />
+      {results?.open && <Results v={v} close={results.toggle} />}
       {obs && final && v.obsStats && !morning && <BroadcastStats v={v} />}
       {discussion && !obs && summary ? (
         <Summary v={v} />

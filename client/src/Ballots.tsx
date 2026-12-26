@@ -1,5 +1,5 @@
 import { tr, gameText } from './i18n'
-import { useEffect, useState } from 'react'
+import { useEffect, useLayoutEffect, useState } from 'react'
 import { ArrowRight, Vote, X } from 'lucide-react'
 import type { Act, Ballot, View } from '../../shared/model'
 
@@ -83,9 +83,31 @@ function liveRound(v: View): Ballot {
   }
 }
 
-export function LiveVotes({ v, seconds, act }: { v: View; seconds: number; act: Act }) {
-  // The broadcast shows live choices on the tiles and the results in a modal.
-  if (v.user === 'broadcast' && (v.phase === 'DECIDE' || v.phase === 'VOTE')) return null
+// Players dismiss their own results. The host controls the shared OBS sheet.
+export function useResults(v: View | undefined, act: Act) {
+  const [local, setLocal] = useState(false)
+  // Snapshot visibility on entering a result or farewell only. Toggling the
+  // panel on OBS must not dismiss or reopen a player's copy mid-read.
+  useLayoutEffect(
+    () => setLocal(!v?.resultsHidden),
+    [v?.user, v?.phase, v?.speaker, v?.outcome?.ballot, v?.outcome?.message],
+  )
+  if (!v || (v.phase !== 'RESULTS' && v.phase !== 'FAREWELL') || v.outcome?.ballot === undefined) return
+  const open = v.user === 'play' ? local : !v.resultsHidden
+  const toggle = () => {
+    if (v.user === 'host') act('resultsVisible', { value: !open })
+    if (v.user === 'play') setLocal(!open)
+  }
+  return { open, toggle }
+}
+
+export function LiveVotes({ v, seconds }: { v: View; seconds: number }) {
+  if (v.user === 'broadcast')
+    return v.phase === 'VOTE' && v.timer.end && seconds > 0 ? (
+      <div className="air-countdown" role="timer" aria-label={tr('Залишилось секунд')}>
+        <span key={v.timer.end + ':' + seconds}>{seconds}</span>
+      </div>
+    ) : null
   if (v.phase === 'DECIDE')
     return (
       <section className="verdict" role="status">
@@ -111,9 +133,6 @@ export function LiveVotes({ v, seconds, act }: { v: View; seconds: number; act: 
         )}
       </section>
     )
-  if (v.phase === 'RESULTS' || v.phase === 'FAREWELL') {
-    return v.outcome?.ballot === undefined ? null : <Results v={v} act={act} />
-  }
   if (v.phase !== 'VOTE') return null
   const round = liveRound(v)
   return (
@@ -171,35 +190,21 @@ export function BallotHistory({ v }: { v: View }) {
   )
 }
 
-function Results({ v, act }: { v: View; act: Act }) {
-  const [localOpen, setLocalOpen] = useState(!v.resultsHidden)
-  const open = v.user === 'play' ? localOpen : !v.resultsHidden
-  function setOpen(value: boolean) {
-    if (v.user === 'host') act('resultsVisible', { value })
-    else setLocalOpen(value)
-  }
+export function Results({ v, close }: { v: View; close: () => void }) {
   const obs = v.user === 'broadcast'
   const index = v.outcome?.ballot
   const result = index === undefined ? undefined : v.ballots?.[index]
   const title = result?.revote ? tr('Результати переголосування') : tr('Результати голосування')
   useEffect(() => {
-    if (obs || !open) return
+    if (obs) return
     const key = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false)
+      if (e.key === 'Escape') close()
     }
     window.addEventListener('keydown', key)
     return () => window.removeEventListener('keydown', key)
-  }, [obs, open, act])
-  if (obs && !open) return null
-  if (!open)
-    return (
-      <button className="reopen-result" onClick={() => setOpen(true)}>
-        <Vote />
-        {title} · {gameText(v.outcome?.message ?? '')}
-      </button>
-    )
+  }, [obs, close])
   return (
-    <div className="cover result-cover" onClick={() => !obs && setOpen(false)}>
+    <div className="cover result-cover" onClick={obs ? undefined : close}>
       <section
         className={'vote-sheet results ' + (v.settings.effects ? 'animate' : '')}
         role="dialog"
@@ -216,14 +221,14 @@ function Results({ v, act }: { v: View; act: Act }) {
           </small>
           <h2>{gameText(v.outcome?.message ?? '')}</h2>
           {!obs && (
-            <button aria-label={tr('Закрити результати')} onClick={() => setOpen(false)} autoFocus>
+            <button aria-label={tr('Закрити результати')} onClick={close} autoFocus>
               <X />
             </button>
           )}
         </header>
         {result && <Round v={v} round={result} details />}
         {!obs && (
-          <button className="result-dismiss" onClick={() => setOpen(false)}>
+          <button className="result-dismiss" onClick={close}>
             {tr('Повернутись до столу')}
           </button>
         )}

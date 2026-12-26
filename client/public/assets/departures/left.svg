@@ -1,13 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 440">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-31.111 0 782.222 440">
   <defs>
     <linearGradient id="wall" x2="0" y2="1"><stop stop-color="#142936"/><stop offset="1" stop-color="#392d30"/></linearGradient>
     <linearGradient id="street" x2="0" y2="1"><stop stop-color="#ffedb7"/><stop offset="1" stop-color="#c4773b"/></linearGradient>
     <linearGradient id="light" x2="0" y2="1"><stop stop-color="#ffc881"/><stop offset="1" stop-color="#895a41" stop-opacity=".2"/></linearGradient>
     <pattern id="wood" width="44" height="100" patternUnits="userSpaceOnUse"><path d="M0 0v100" stroke="#926c5c" opacity=".24" stroke-width="3"/></pattern>
   </defs>
-  <path fill="url(#wall)" d="M0 0h720v440H0z"/>
-  <path fill="url(#wood)" d="M0 0h720v338H0z"/>
-  <path fill="#110f17" d="M0 320h720v120H0z"/>
+  <path fill="url(#wall)" d="M-32 0h784v440H-32z"/>
+  <path fill="url(#wood)" d="M-32 0h784v338H-32z"/>
+  <path fill="#110f17" d="M-32 320h784v120H-32z"/>
   <path fill="#171620" stroke="#956446" stroke-width="6" d="M413 336V34h178v302z"/>
   <path fill="url(#street)" d="M425 47h154v285H425z"/>
   <path fill="#533637" d="M425 242v-79h30v-44h28v42h20v44h17v-30h27v-30h34v97z"/>

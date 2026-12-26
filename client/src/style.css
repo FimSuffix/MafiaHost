@@ -883,11 +883,6 @@ time {
   color: #9affe7;
   border-color: #59b19c;
 }
-.tile .badge.count {
-  background: #161521;
-  border-color: #dab478;
-  color: #ffe0a2;
-}
 .tile :is(.badge, .turn-tag, .final-status, .caption em) svg {
   width: 1.08em;
   height: 1.08em;
@@ -905,25 +900,13 @@ time {
 .tile .caption em[data-role] {
   flex: none;
 }
-.final-portrait {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  container-type: size;
-  background: radial-gradient(ellipse, #39282a, #0c0c10 80%);
-}
-.final-portrait .art {
-  width: min(100cqw, 100cqh);
-  border-radius: 0;
-}
 .final-portrait:has(+ video[data-playing]:not([hidden])) {
   visibility: hidden;
 }
-.tile.final-seat:not(.presenter) video:not([data-playing]) {
+.tile.final-seat video:not([data-playing]) {
   opacity: 0;
 }
-.tile.final-seat:not(.presenter) video[data-playing] {
+.tile.final-seat video[data-playing] {
   position: relative;
   z-index: 1;
 }
@@ -3624,13 +3607,45 @@ button.off:hover:enabled {
   text-decoration: line-through;
   cursor: not-allowed;
 }
-.table .reopen-result {
-  align-self: center;
-  height: auto;
-  min-height: 38px;
-  padding: 6px 15px;
+.table .bar .phase .reopen-result {
+  color: #ffdfa1;
+  padding: 4px 8px;
+  min-height: 32px;
+  background: #372c1f;
+  border: 1px solid #be935e;
   white-space: normal;
-  color: #ffdf9b;
+  line-height: 1.15;
+}
+.table .bar .phase .reopen-result:hover {
+  background: #59442b;
+}
+.table .bar .phase .reopen-result svg {
+  width: 1em;
+  height: 1em;
+  flex: none;
+}
+/* OBS renders a logical 1080px stage, scaled uniformly by Scene. */
+.air-countdown {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  color: rgb(255 244 216 / 52%);
+  -webkit-text-stroke: 3px rgb(30 17 9 / 36%);
+  text-shadow: 0 4px 28px #160d075c;
+  font: 600 263px/1 Oswald;
+  font-variant-numeric: tabular-nums;
+}
+.table:not([data-lite]) .air-countdown span {
+  animation: count-in 320ms ease-out;
+}
+@keyframes count-in {
+  from {
+    transform: scale(1.12);
+    opacity: 0.55;
+  }
 }
 .result-cover {
   z-index: 10;

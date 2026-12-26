@@ -406,20 +406,93 @@
 .table[data-theme='club'] .tile .placeholder.lucide-user-round {
   opacity: 0;
 }
-.sitter {
+/* The original portrait stays square inside a full-bleed, 16:9 illustration.
+   The flexible grid can trim the scenery at the sides, never the face. */
+.seat-portrait {
   position: absolute;
   inset: 0;
-  overflow: hidden;
+  container-type: size;
   pointer-events: none;
+  overflow: hidden;
   background: #111317;
 }
-.sitter .art {
-  width: 100%;
-  border-radius: 0;
+.seat-portrait:not([data-crest])::before {
+  content: '';
   position: absolute;
-  top: 48%;
-  left: 0;
-  translate: 0 -39%;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: max(100cqw, 177.778cqh);
+  aspect-ratio: 16 / 9;
+  background: url('/assets/themes/wide-scenes.webp') var(--plate) / 202.02% 404.04% no-repeat;
+}
+.seat-portrait .art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: min(100cqh, 100cqw);
+  border-radius: 0;
+}
+.seat-portrait .art:not(.crest) {
+  mask-image: linear-gradient(90deg, transparent, #000 19% 81%, transparent);
+}
+.seat-portrait .art.crest {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+}
+.seat-portrait .art.crest > div {
+  width: 55cqmin;
+}
+.seat-portrait .art.midnight > div {
+  width: 67cqmin;
+}
+.seat-portrait .art.crest::before,
+.seat-portrait .art.crest::after {
+  content: '';
+  position: absolute;
+  width: max(0px, 50cqw - 46cqh);
+  height: 21%;
+  border-block: 1px solid var(--foil);
+  background: linear-gradient(transparent 46%, var(--foil) 46% 54%, transparent 54%);
+  opacity: 0.55;
+}
+.seat-portrait .art.crest::before {
+  left: 3%;
+}
+.seat-portrait .art.crest::after {
+  right: 3%;
+}
+[data-theme='club'] .seat-portrait::before {
+  filter: sepia(0.52) brightness(0.85);
+}
+[data-theme='lebiga'] .seat-portrait::before {
+  filter: saturate(0.75);
+}
+[data-theme='newyear'] .seat-portrait::after,
+[data-theme='halloween'] .seat-portrait::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    var(--edge) left center / auto 100% no-repeat,
+    var(--edge) right center / auto 100% no-repeat;
+  mask-image: linear-gradient(90deg, #000 12%, transparent 32% 68%, #000 88%);
+}
+[data-theme='newyear'] .seat-portrait {
+  --edge: url(/assets/seasons/newyear-frame.svg);
+}
+[data-theme='halloween'] .seat-portrait {
+  --edge: url(/assets/seasons/halloween-frame.svg);
+}
+@container (aspect-ratio < 1) {
+  .seat-portrait .art:not(.crest) {
+    mask-image: linear-gradient(transparent, #000 15% 85%, transparent);
+  }
+  .seat-portrait:not([data-crest])::before {
+    filter: brightness(0.45);
+  }
 }
 .table .tile:has(video[data-playing]:not([hidden])) :is(.sitter, .placeholder) {
   display: none;
@@ -780,13 +853,6 @@
 .table .tile .visits [data-action] svg {
   color: var(--ink);
 }
-.table.obs .decision-flash:not(.nomination-flash) {
-  top: auto;
-  bottom: 1.8%;
-  translate: -50% 0;
-  font-size: 22px;
-  box-shadow: 0 8px 19px #0009;
-}
 .table .announcement span,
 .table .decision-flash,
 .table .inspection,
@@ -960,13 +1026,6 @@
   height: clamp(46px, 7dvh, 84px);
   overflow: auto;
   align-content: center;
-}
-.table .reopen-result {
-  position: absolute;
-  top: 14%;
-  left: 50%;
-  translate: -50%;
-  z-index: 7;
 }
 .table .command-content .inspection {
   align-self: center;
@@ -1248,6 +1307,80 @@
   grid-column: 3;
   grid-row: 1;
 }
+.tile-voters {
+  grid-column: 1/-1;
+  width: fit-content;
+  max-width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  padding: 0.16em 0.36em;
+  background: #0d0e12e8;
+  border-radius: 4px;
+  box-shadow: inset 2px 0 #eac281;
+  color: #ffe2a8;
+  font: 600 clamp(11px, 6.5cqmin, 20px)/1.15 Oswald;
+  font-variant-numeric: tabular-nums;
+  pointer-events: auto;
+}
+.voter-count,
+.voter-seats {
+  display: flex;
+  align-items: center;
+  gap: 0.23em;
+}
+.voter-count {
+  border-right: 1px solid #ffffff52;
+  padding-right: 0.32em;
+}
+.voter-count svg {
+  width: 1em;
+  height: 1em;
+}
+.voter-seats {
+  flex-wrap: wrap;
+  row-gap: 1px;
+  min-width: 0;
+}
+.voter-seats b {
+  min-width: 1.24em;
+  text-align: center;
+  background: #ffffff1a;
+  border-radius: 0.18em;
+  color: #fff;
+  font-weight: inherit;
+}
+.voter-seats [data-auto] {
+  border-bottom: 1px dashed #ffe2a8;
+}
+.voter-seats [data-own] {
+  color: #8df7cf;
+  background: #196553;
+}
+@container (max-width: 260px) {
+  .tile-voters[data-dense] {
+    font-size: 10px;
+  }
+  .tile-voters[data-dense] .voter-seats {
+    column-gap: 0.18em;
+  }
+  .tile-voters[data-dense] b {
+    min-width: 1em;
+  }
+}
+@container (max-width: 160px) or (max-height: 88px) {
+  .tile-voters {
+    font-size: 10px;
+    padding-block: 1px;
+  }
+  .tile-voters[data-dense] .voter-count {
+    display: none;
+  }
+  .tile-voters[data-dense] .voter-seats {
+    gap: 0 0.12em;
+  }
+}
 .table .tile-head .tile-flags {
   grid-column: 2;
   grid-row: 1;
@@ -1299,6 +1432,36 @@
   .table .tile .tile-head .tile-flags {
     grid-column: 1/-1;
     grid-row: 2;
+  }
+}
+/* On a phone the nomination flag would push the voters onto a third
+   line, over the name. Keep the ballot legible below the media buttons. */
+@container (max-width: 146px) or (max-height: 80px) {
+  .table .tile .tile-head:has(.tile-voters) .tile-flags,
+  .tile-voters .voter-count {
+    display: none;
+  }
+  .tile-voters {
+    padding: 1px 3px;
+    font-size: 10px;
+    line-height: 1;
+  }
+  .tile-voters .voter-seats {
+    gap: 1px 0.12em;
+  }
+  .tile-voters .voter-seats b {
+    min-width: 1em;
+  }
+}
+@container (max-height: 65px) {
+  .table .stage .tile:has(.tile-voters) .tile-head {
+    gap: 1px;
+    top: 1px;
+  }
+  .tile-voters .voter-seats {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
   }
 }
 .table .stage .tile.final-seat:not(.presenter) .caption {

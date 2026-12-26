@@ -78,6 +78,17 @@ try {
     await page.setViewportSize({ width, height })
     await seat.selectOption(view)
     await page.locator('.vote-mvp').waitFor()
+    await page.locator('.presenter .seat-portrait .art').waitFor()
+    await page.waitForFunction(() => {
+      const portraits = [...document.querySelectorAll('.final-seat .seat-portrait')]
+      return portraits.length === 9 && portraits.every((el) => {
+        const tile = el.closest('.tile')
+        const image = el.querySelector('.art')
+        return Math.abs(tile.clientWidth / tile.clientHeight - 16 / 9) < 0.06 &&
+          el.clientWidth === tile.clientWidth && el.clientHeight === tile.clientHeight &&
+          image.offsetHeight > 0 && image.offsetHeight <= el.clientHeight + 1
+      })
+    })
     assert.ok(
       await page.locator('.final-line').evaluate((menu) =>
         [...menu.children].every((item) => {
@@ -102,6 +113,22 @@ try {
   await page.goto(base + '/setup?demo=1&lang=en')
   await page.getByLabel('Demo chapter').selectOption('results')
   assert.match(await page.locator('.vote-sheet h2').innerText(), /Lev/i)
+  await page.locator('.result-dismiss').click()
+  await page.setViewportSize({ width: 320, height: 568 })
+  await page.getByLabel('View as').selectOption('0')
+  await page.locator('.bar .reopen-result').waitFor()
+  await page.waitForFunction(() => {
+    const voters = [...document.querySelectorAll('.tile-voters')]
+    return document.querySelectorAll('.voter-seats b').length === 8 && voters.every((el) => {
+      const tile = el.closest('.tile')
+      const rect = el.getBoundingClientRect()
+      const controls = tile.querySelector('.quick-media')
+      return tile.clientWidth < 120 && controls &&
+        rect.top >= controls.getBoundingClientRect().bottom - 1 &&
+        rect.bottom <= tile.querySelector('.caption').getBoundingClientRect().top + 1 &&
+        [...el.querySelectorAll('b')].every((num) => num.getBoundingClientRect().right <= rect.right + 1)
+    })
+  })
   assert.equal(await page.evaluate(() => window.captureAttempts), 0)
   assert.deepEqual(unexpected, [])
   console.log('Offline demo, player and OBS perspectives, compact actions and MVP OK')

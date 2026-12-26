@@ -2,7 +2,7 @@ import { tr } from './i18n'
 import { Brass, afterLayout, settleOverlay, useCardFX } from './Noir'
 import { playEffect } from './effects'
 import { cardAspect, arrange } from './fitCards'
-import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type CSSProperties } from 'react'
 import {
   BadgeX,
   Eye,
@@ -68,7 +68,9 @@ import { Camera, participant } from './media'
 import { SymbolForRole, Reaction } from './Insignia'
 type Toggle = (type: 'hidden' | 'muted' | 'interject', seat: number, value: boolean) => void
 
-export function Art({ role, seat, v }: { role?: Role; seat: number; v: View }) {
+type Portrait = { role?: Role; seat: number; v: View }
+
+export function Art({ role, seat, v, full = false }: Portrait & { full?: boolean }) {
   const theme = v.settings.theme
   if (['deco', 'midnight'].includes(theme))
     return (
@@ -88,10 +90,14 @@ export function Art({ role, seat, v }: { role?: Role; seat: number; v: View }) {
   const n = pack === 'lebiga' ? cell : (role ? Object.keys(roles).indexOf(role) : 7) * 2 + (seat % 2)
   // Frame tall portraits inside their own cell, away from seams and hands.
   const crop =
-    pack === 'lebiga' ? 0.956 : pack === 'noir' && (role === 'don' || role === 'escort') ? 0.74 : 0.978
+    pack === 'lebiga'
+      ? 0.956
+      : !full && pack === 'noir' && (role === 'don' || role === 'escort')
+        ? 0.74
+        : 0.978
   return (
     <div
-      className={'art' + (holiday ? ' portrait ' + theme : '')}
+      className={'art' + (holiday && !full ? ' portrait ' + theme : '')}
       style={{
         backgroundImage: 'url(/assets/themes/' + pack + '/roles.png)',
         backgroundSize: (cols * 100) / crop + '% ' + (cols * 100) / crop + '%',
@@ -105,6 +111,72 @@ export function Art({ role, seat, v }: { role?: Role; seat: number; v: View }) {
   )
 }
 type Person = View['players'][number]
+// Each wide scene provides two illustrated wings around the original square
+// portrait. Derive the setting only from the role this viewer already knows.
+const settingsByRole = { civil: 0, mafia: 1, don: 2, sheriff: 3, doctor: 4, maniac: 5, escort: 6 }
+
+function SeatPortrait({ v, role, seat, final }: Portrait & { final: boolean }) {
+  const cell = role ? settingsByRole[role] : 7
+  const crest = ['deco', 'midnight'].includes(v.settings.theme)
+  // Trim a half percent at each edge to keep neighbouring atlas cells out.
+  const plate =
+    (((cell % 2) + 0.005) * 100) / 1.01 + '% ' + ((Math.floor(cell / 2) + 0.005) * 100) / 3.01 + '%'
+  return (
+    <div
+      className={(final && seat ? 'final-portrait' : 'sitter') + ' seat-portrait'}
+      data-private
+      data-crest={crest || undefined}
+      style={{ '--plate': plate } as CSSProperties}
+    >
+      <Art role={role} seat={seat} v={v} full />
+    </div>
+  )
+}
+
+function Voters({
+  votes,
+  seat,
+  me,
+  automatic,
+}: {
+  votes: View['votes']
+  seat: number
+  me: View['me']
+  automatic?: number[]
+}) {
+  const from = Object.keys(votes)
+    .map(Number)
+    .filter((n) => votes[n] === seat)
+  if (!from.length) return null
+  const label =
+    tr('Проголосували за') +
+    ' №' +
+    seat +
+    ' · ' +
+    from.map((n) => '№' + n + (automatic?.includes(n) ? ' (' + tr('авто') + ')' : '')).join(', ')
+  return (
+    <div
+      className="tile-voters"
+      data-dense={from.length > 7 || undefined}
+      aria-label={label}
+      title={label}
+      role="group"
+    >
+      <span className="voter-count">
+        <Vote />
+        {from.length}
+      </span>
+      <span className="voter-seats">
+        {from.map((n) => (
+          <b key={n} data-own={n === me || undefined} data-auto={automatic?.includes(n) || undefined}>
+            {n}
+          </b>
+        ))}
+      </span>
+    </div>
+  )
+}
+
 const nightIcons = {
   DOCTOR: [HeartPulse, 'Лікування'],
   DOCTOR_CHECK: [ScanEye, 'Пошук маніяка'],
@@ -358,8 +430,8 @@ function Tile({
   const final = inDiscussion(v)
   const known = knownRole(v, p)
   const ballot = v.outcome?.ballot
-  const choices = ballot === undefined ? v.votes : (v.ballots?.[ballot]?.votes ?? {})
-  const votes = Object.values(choices).filter((x) => x === p.seat).length
+  const round = ballot === undefined ? undefined : v.ballots?.[ballot]
+  const choices = ballot === undefined ? v.votes : (round?.votes ?? {})
   const obs = v.user === 'broadcast',
     host = p.seat === 0
   const status = final ? tr(finalStatuses[p.status]) : tr(statuses[p.status])
@@ -512,14 +584,8 @@ function Tile({
         <Moon className="placeholder" />
       ) : (
         <>
-          {(p.role || host) && !final ? (
-            <div className="sitter" data-private>
-              <Art role={p.role} seat={p.seat} v={v} />
-            </div>
-          ) : final && !host && p.role ? (
-            <div className="final-portrait" data-private>
-              <Art seat={p.seat} role={p.role} v={v} />
-            </div>
+          {p.role || host ? (
+            <SeatPortrait {...{ v, final }} role={p.role} seat={p.seat} />
           ) : shooting ? (
             <div className="sunrise-back" aria-hidden="true">
               <UserRound />
@@ -533,7 +599,7 @@ function Tile({
             <Camera
               prepare={animate && !host && !out && v.phase === 'WAKE'}
               hold={shooting && !p.camera}
-              final={final && !host}
+              final={final}
               p={peer}
               frame={v.frames?.[p.mediaSeat ?? p.seat]}
             />
@@ -630,12 +696,6 @@ function Tile({
                   <i>{tr('Імунітет')}</i>
                 </span>
               )}
-              {!obs && votes > 0 && (
-                <span className="badge count" aria-label={tr('Отримано голосів · ') + votes}>
-                  {votes}
-                  <Vote />
-                </span>
-              )}
               <div className="turn-info">
                 {ballotNow && !pending && !selected && (
                   <span className="turn-tag" title={tr('Голосування')}>
@@ -676,6 +736,9 @@ function Tile({
                 <Visits marks={marksHere} />
               </div>
             </div>
+          )}
+          {!host && (voting || ballot !== undefined) && (
+            <Voters votes={choices} seat={p.seat} me={v.me} automatic={round?.automatic} />
           )}
         </div>
         <div className="caption">

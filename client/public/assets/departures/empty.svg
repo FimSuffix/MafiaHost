@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-35.556 0 711.112 400">
   <defs>
     <linearGradient id="club" x2="0" y2="1">
       <stop stop-color="#211933"/><stop offset=".68" stop-color="#765076"/><stop offset="1" stop-color="#291d35"/>
@@ -14,8 +14,8 @@
       <path stroke="#e0b589" stroke-width="3" d="M-64 55H64"/>
     </g>
   </defs>
-  <path fill="url(#club)" d="M0 0h640v400H0z"/><path fill="url(#curtain)" d="M0 0h640v300H0z"/>
-  <path fill="#171321" d="M0 295h640v105H0z"/>
+  <path fill="url(#club)" d="M-36 0h712v400H-36z"/><path fill="url(#curtain)" d="M-36 0h712v300H-36z"/>
+  <path fill="#171321" d="M-36 295h712v105H-36z"/>
   <path fill="#f5c896" opacity=".24" d="M90 66L0 304l275 4L133 66zm432 0L361 308h279L561 66z"/>
   <path fill="#1b1024" d="M105 0h12v35q39 5 42 43H64q3-38 41-43zm430 0h12v35q39 5 42 43h-95q3-38 41-43z"/>
   <path stroke="#ffd9a4" stroke-width="6" d="M66 79h91m339 0h91"/>

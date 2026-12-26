@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-35.556 0 711.112 400">
   <defs>
     <radialGradient id="sky" cx=".71" cy=".41" r=".78">
       <stop stop-color="#f67451"/><stop offset=".41" stop-color="#882a3e"/><stop offset="1" stop-color="#210e25"/>
@@ -8,7 +8,7 @@
     </pattern>
     <path id="roof" d="M0 90h65v64h58v53h42v-36h20v-13h35v13h19v63h70v-34h79v88h47v-51h55V133h30v-26h10V73h4v34h12v26h19v90h35v-70h40v247H0Z"/>
   </defs>
-  <path fill="url(#sky)" d="M0 0h640v400H0z"/>
+  <path fill="url(#sky)" d="M-36 0h712v400H-36z"/>
   <circle fill="#ffc381" cx="443" cy="136" r="84"/>
   <path fill="#a13c48" d="M640 98l-200 25 200-7zM211 162l226-5-90 9 180 6-230 5z"/>
   <path fill="#46132c" d="M0 246l48-44h37v-82h66v48h50v-68h8V77h6V35h3v42h7v23h11v91h81v41h54v-44h36v-23h20v23h36v-37h89v131H0z"/>
@@ -19,4 +19,6 @@
   </g>
   <path fill="#0b0912" d="M58 127h89v48H58zM46 126l56-49 59 49z"/>
   <path fill="#ffce79" d="M74 134h7v21h-7zm12 0h7v21h-7zm485 66h10v21h-10zm17 0h10v21h-10zm-17 32h10v21h-10z"/>
+  <path fill="#0b0912" d="M-36 179H0V400H-36ZM640 157h36v243h-36Z"/>
+  <path stroke="#ffce79" stroke-width="6" stroke-dasharray="13 20" d="M-27 193v100m13-100v59M650 172v47m13-47v86"/>
 </svg>

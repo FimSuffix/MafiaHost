@@ -390,7 +390,7 @@ export function Announcement({
   if (v.sunrise && ['DAWN', 'DAY'].includes(v.phase)) return null
   if (v.phase === 'CHECK' && v.inspection) return null
   if (v.blocked && v.blockedActors.includes(v.me)) return null
-  if (v.confirmed) return <Confirmed key={v.confirmed.at} v={v} />
+  if (v.confirmed) return v.user === 'broadcast' ? null : <Confirmed key={v.confirmed.at} v={v} />
   if (
     entry.announced ||
     !v.settings.effects ||
