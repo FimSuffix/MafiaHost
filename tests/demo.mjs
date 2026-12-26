@@ -10,7 +10,8 @@ try {
   page.on('pageerror', (e) => unexpected.push(e.message))
   page.on('websocket', () => unexpected.push('websocket'))
   page.on('request', (r) => {
-    if (/^\/(api|socket.io|rtc)\//.test(new URL(r.url()).pathname)) unexpected.push('network: ' + r.method())
+    if (/^\/(api|socket.io|rtc)\//.test(new URL(r.url()).pathname))
+      unexpected.push('network: ' + r.method())
   })
   await page.addInitScript(() => {
     window.captureAttempts = 0
@@ -39,30 +40,50 @@ try {
   await seat.selectOption('0')
   const marks = page.locator('.tile[data-seat="1"] .visits')
   await marks.waitFor()
-  assert.ok(await marks.evaluate((element) => {
-    const tile = element.closest('.tile')
-    const number = tile.querySelector('.seat-name').getBoundingClientRect()
-    const actions = element.getBoundingClientRect()
-    const media = tile.querySelector('.quick-media').getBoundingClientRect()
-    return actions.left >= number.right && actions.top < number.bottom && actions.right <= media.left
-  }))
+  assert.ok(
+    await marks.evaluate((element) => {
+      const tile = element.closest('.tile')
+      const number = tile.querySelector('.seat-name').getBoundingClientRect()
+      const actions = element.getBoundingClientRect()
+      const media = tile.querySelector('.quick-media').getBoundingClientRect()
+      return actions.left >= number.right && actions.top < number.bottom && actions.right <= media.left
+    }),
+  )
   await chapter.selectOption('end')
   await page.getByText('До обговорення', { exact: true }).click()
-  for (const [width, height, view] of [[1280, 800, '0'], [320, 568, '0'], [390, 844, '1'], [667, 375, '1']]) {
+  for (const [width, height, view] of [
+    [1280, 800, '0'],
+    [320, 568, '0'],
+    [390, 844, '1'],
+    [667, 375, '1'],
+  ]) {
     await page.setViewportSize({ width, height })
     await seat.selectOption(view)
     await page.locator('.vote-mvp').waitFor()
-    assert.ok(await page.locator('.final-line').evaluate((menu) =>
-      [...menu.children].every((item) => {
-        const r = item.getBoundingClientRect()
-        return r.y >= 0 && r.x >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
-          item.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
-      })), 'Visible discussion menu at ' + width)
+    assert.ok(
+      await page.locator('.final-line').evaluate((menu) =>
+        [...menu.children].every((item) => {
+          const r = item.getBoundingClientRect()
+          return (
+            r.y >= 0 &&
+            r.x >= 0 &&
+            r.right <= innerWidth &&
+            r.bottom <= innerHeight &&
+            item.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          )
+        }),
+      ),
+      'Visible discussion menu at ' + width,
+    )
   }
   await page.locator('.vote-mvp').click()
-  await page.getByLabel('MVP · №3', {exact:true}).click()
+  await page.getByLabel('MVP · №3', { exact: true }).click()
   await page.getByText('Проголосувати за №3', { exact: true }).click()
   await page.locator('.mvp-winner').waitFor()
+  assert.equal(await page.evaluate(() => window.captureAttempts), 0)
+  await page.goto(base + '/setup?demo=1&lang=en')
+  await page.getByLabel('Demo chapter').selectOption('results')
+  assert.match(await page.locator('.vote-sheet h2').innerText(), /Lev/i)
   assert.equal(await page.evaluate(() => window.captureAttempts), 0)
   assert.deepEqual(unexpected, [])
   console.log('Offline demo, player and OBS perspectives, compact actions and MVP OK')

@@ -49,7 +49,8 @@ function create(): Practice {
     roles: { sheriff: 1, mafia: 1, doctor: 1, don: 1, escort: 1, maniac: 1 },
   }
   const game = lobby(settings)
-  game.players = cast.map((name, i) => ({ name, seat: i + 1, status: 'ALIVE', fouls: 0 }))
+  // Localize the fictional cast before the rules record names in verdicts and the history.
+  game.players = cast.map((name, i) => ({ name: tr(name), seat: i + 1, status: 'ALIVE', fouls: 0 }))
   return { game, settings }
 }
 
@@ -66,7 +67,7 @@ export function perspective({ game, settings, locked }: Practice, seat: number):
     codec: 'h264',
     undo: false,
     redo: false,
-    players: v.players.map((p) => ({ ...p, camera: false, name: tr(p.name) })),
+    players: v.players.map((p) => ({ ...p, camera: false })),
   }
 }
 

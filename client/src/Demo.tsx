@@ -217,9 +217,7 @@ export default function Demo() {
           </button>
         </div>
         <p role="status" className={error ? 'warn' : ''}>
-          {error
-            ? gameText(error)
-            : tr(hint)}
+          {error ? gameText(error) : tr(hint)}
         </p>
       </section>
       <div className="demo-table" onPointerDown={() => run(false)}>
