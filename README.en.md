@@ -6,7 +6,7 @@
 
 Host a live game of Mafia with webcams, a moderator panel and a separate OBS scene. Run the game on a computer you control or on a Linux VPS. Guests join in a browser without accounts. The code is available under the [MIT license](LICENSE).
 
-[Download the game](#download-the-game) · [First game](#first-game) · [Host a match](#host-a-match) · [Streaming](#streaming) · [Troubleshooting](#recovery-and-troubleshooting) · [Report an issue](https://github.com/Mindfuck/MafiaHost/issues)
+[Download the game](#download-the-game) · [First game](#first-game) · [Host a match](#host-a-match) · [Streaming](#streaming) · [Troubleshooting](#recovery-and-troubleshooting) · [Report an issue](https://github.com/FimSuffix/MafiaHost/issues)
 
 **Support the project** if you would like to. The game is free for everyone. On [Donatello](https://donatello.to/FimSuffix), include your idea in the message field. You can suggest a visual theme from $10 or a new game from $50, including the equivalent in local currency. On [Patreon](https://www.patreon.com/fimsuffix), the monthly tiers cover coffee for the host ($3), a theme suggestion ($10) or a game idea ($50). Fim Suffix reviews suggestions without guaranteeing implementation.
 
@@ -16,12 +16,14 @@ Host a live game of Mafia with webcams, a moderator panel and a separate OBS sce
 
 | Server computer | Latest stable ZIP |
 |---|---|
-| Windows 10/11 x64 | [Download for Windows](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-win.zip) |
-| Mac with Apple M-series chip | [Download for Apple Silicon](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-macos-arm64.zip) |
-| Mac with Intel processor | [Download for Intel Mac](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-macos-x64.zip) |
-| Linux x64 | [Download for Linux](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-linux.zip) |
+| Windows 10/11 x64 | [Download for Windows](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-win.zip) |
+| Mac with Apple M-series chip | [Download for Apple Silicon](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-macos-arm64.zip) |
+| Mac with Intel processor | [Download for Intel Mac](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-macos-x64.zip) |
+| Linux x64 | [Download for Linux](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-linux.zip) |
 
-[All releases](https://github.com/Mindfuck/MafiaHost/releases) · [SHA-256 checksums](https://github.com/Mindfuck/MafiaHost/releases/latest/download/SHA256SUMS.txt)
+**Upgrading from 0.23.2 or earlier.** Older builds may fail to check for updates after the repository move. Download the archive above once and stop the previous server. On Windows and Linux, extract into a new folder and copy your existing `data` folder into it. On macOS, replace the app in Applications.
+
+[All releases](https://github.com/FimSuffix/MafiaHost/releases) · [SHA-256 checksums](https://github.com/FimSuffix/MafiaHost/releases/latest/download/SHA256SUMS.txt)
 
 ## Try the game without a camera
 
@@ -33,9 +35,9 @@ Open **Game demo** from the system or game format step in the setup wizard. The 
 - Choose one of 16 chapters, from the lobby through the MVP vote. Try nominating someone, investigating a player at night or voting.
 - Use **Next** to let the demo make a move, **Autoplay** for a guided game or the back arrow to undo a step. Selecting a chapter resets the table to that example.
 
-[![Mafia gameplay preview](docs/mafia-demo.gif)](https://raw.githubusercontent.com/Mindfuck/MafiaHost/main/docs/mafia-demo.mp4)
+[![Mafia gameplay preview](docs/mafia-demo.gif)](https://raw.githubusercontent.com/FimSuffix/MafiaHost/main/docs/mafia-demo.mp4)
 
-[Watch the short silent trailer (MP4)](https://raw.githubusercontent.com/Mindfuck/MafiaHost/main/docs/mafia-demo.mp4)
+[Watch the short silent trailer (MP4)](https://raw.githubusercontent.com/FimSuffix/MafiaHost/main/docs/mafia-demo.mp4)
 
 | Host reviewing night actions | Player making a speech |
 |:---:|:---:|
@@ -196,11 +198,11 @@ Music starts off. The host’s music button enables playback for everyone includ
 - After a host restart, launch with the same data directory and open **System → Saved games**. Speech timers resume paused. Voting deadlines keep running. The launcher can restart failed LiveKit and cloudflared processes. A backup save helps recover from file damage.
 - If a temporary domain changed or a player lost their browser, open the disconnected seat’s menu and send a **Return link** privately. It expires after 10 minutes and works once. Joining replaces the old seat key.
 - Without a usable save, choose **Recover a game manually** when creating a room. Invite everyone including eliminated players, set seats, statuses, roles, day and starting point, and confirm.
-- Use [GitHub Issues](https://github.com/Mindfuck/MafiaHost/issues) to report problems. Include app version, OS, browser, steps and symptoms. Remove private URLs, keys, names, camera images and any sensitive log data before posting.
+- Use [GitHub Issues](https://github.com/FimSuffix/MafiaHost/issues) to report problems. Include app version, OS, browser, steps and symptoms. Remove private URLs, keys, names, camera images and any sensitive log data before posting.
 
 ### Updates
 
-**System** shows the installed version and checks the [latest GitHub release](https://github.com/Mindfuck/MafiaHost/releases/latest) on opening and every 30 minutes while visible. No GitHub token is needed. Click **Check for updates** for a manual check. Between games, review the notes and choose **Download and update**. Confirm the restart. Everyone disconnects and the temporary address may change.
+**System** shows the installed version and checks the [latest GitHub release](https://github.com/FimSuffix/MafiaHost/releases/latest) on opening and every 30 minutes while visible. No GitHub token is needed. Click **Check for updates** for a manual check. Between games, review the notes and choose **Download and update**. Confirm the restart. Everyone disconnects and the temporary address may change.
 
 The launcher verifies archive size and SHA-256 against GitHub metadata, extracts into a temporary directory and checks the app signature on Mac. Keep the app open and ensure the installation directory is writable. Games and configuration stay in the data directory. Docker and source deployments use manual updates.
 

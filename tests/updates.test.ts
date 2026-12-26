@@ -27,12 +27,12 @@ test('update requires a newer, stable release and the exact platform archive', (
   const parse = (data: unknown) => releaseFrom(data, '0.1.5', 'win32', 'x64')
   assert.equal(
     parse(fixture).package?.url,
-    'https://github.com/Mindfuck/MafiaHost/releases/download/v0.1.6/MafiaHost-win.zip',
+    'https://github.com/FimSuffix/MafiaHost/releases/download/v0.1.6/MafiaHost-win.zip',
   )
   const named = { ...asset, name: 'MafiaHost-v0.1.6-win.zip' }
   assert.equal(
     parse({ ...fixture, assets: [asset, named] }).package?.url,
-    'https://github.com/Mindfuck/MafiaHost/releases/download/v0.1.6/MafiaHost-v0.1.6-win.zip',
+    'https://github.com/FimSuffix/MafiaHost/releases/download/v0.1.6/MafiaHost-v0.1.6-win.zip',
   )
   assert.equal(assetName('darwin', 'arm64', 'v0.10.0'), 'MafiaHost-v0.10.0-macos-arm64.zip')
   assert.equal(
@@ -58,7 +58,7 @@ test('download follows GitHub redirects only and rejects altered or truncated da
   t.after(() => rm(dir, { recursive: true, force: true }))
   const hash = createHash('sha256').update('archive').digest('hex')
   const asset = {
-    url: 'https://github.com/Mindfuck/MafiaHost/releases/download/v1.0.0/MafiaHost-linux.zip',
+    url: 'https://github.com/FimSuffix/MafiaHost/releases/download/v1.0.0/MafiaHost-linux.zip',
     size: 7,
     hash,
   }

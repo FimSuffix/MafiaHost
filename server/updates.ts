@@ -9,8 +9,10 @@ import { z } from 'zod'
 import { version } from '../package.json'
 import type { UpdateInfo } from '../shared/model'
 
-const repo = 'Mindfuck/MafiaHost'
-const latest = 'https://api.github.com/repos/' + repo + '/releases/latest'
+const repo = 'FimSuffix/MafiaHost'
+// GitHub redirects the previous owner/name after a rename. Pin this repository
+// by ID so the updater can keep rejecting redirects on metadata requests.
+const latest = 'https://api.github.com/repositories/1503287028/releases/latest'
 const safeVersion = /^v(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/
 export function newer(tag: string, current: string) {
   if (!safeVersion.test(tag)) return false

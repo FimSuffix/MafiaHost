@@ -1,4 +1,4 @@
-module github.com/Mindfuck/MafiaHost/launcher
+module github.com/FimSuffix/MafiaHost/launcher
 
 go 1.27.5
 

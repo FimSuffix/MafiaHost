@@ -19,12 +19,14 @@ Fim Suffix розглядає пропозиції з обох платформ 
 
 | Система власника сервера | Завантажити готовий ZIP |
 |---|---|
-| Windows 10/11 · x64 | [Завантажити для Windows](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-win.zip) |
-| Mac із чипом Apple серії M | [Завантажити для macOS · Apple Silicon](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-macos-arm64.zip) |
-| Mac із процесором Intel | [Завантажити для macOS · Intel](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-macos-x64.zip) |
-| Linux · x64 | [Завантажити для Linux](https://github.com/Mindfuck/MafiaHost/releases/latest/download/MafiaHost-linux.zip) |
+| Windows 10/11 · x64 | [Завантажити для Windows](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-win.zip) |
+| Mac із чипом Apple серії M | [Завантажити для macOS · Apple Silicon](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-macos-arm64.zip) |
+| Mac із процесором Intel | [Завантажити для macOS · Intel](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-macos-x64.zip) |
+| Linux · x64 | [Завантажити для Linux](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-linux.zip) |
 
-[Усі випуски](https://github.com/Mindfuck/MafiaHost/releases) · [Контрольні суми SHA-256](https://github.com/Mindfuck/MafiaHost/releases/latest/download/SHA256SUMS.txt) · [Повідомити про проблему](https://github.com/Mindfuck/MafiaHost/issues)
+**Для версії 0.23.2 і старіших.** Після переїзду репозиторію перевірка оновлень у цих версіях може не спрацювати. Один раз завантажте архів вище й зупиніть старий сервер. На Windows і Linux розпакуйте гру в нову теку та скопіюйте до неї стару теку `data`. На macOS замініть застосунок у теці «Програми».
+
+[Усі випуски](https://github.com/FimSuffix/MafiaHost/releases) · [Контрольні суми SHA-256](https://github.com/FimSuffix/MafiaHost/releases/latest/download/SHA256SUMS.txt) · [Повідомити про проблему](https://github.com/FimSuffix/MafiaHost/issues)
 
 ## Спробувати гру без камери
 
@@ -36,9 +38,9 @@ Fim Suffix розглядає пропозиції з обох платформ 
 - Виберіть один із 16 етапів від лобі до голосування за MVP. Спробуйте виставити підозрюваного, перевірити гравця вночі або проголосувати.
 - **Далі** виконує один хід, **Автопоказ** проводить партію автоматично, стрілка назад скасовує крок. Коли вибираєте етап зі списку, демо завантажує готовий приклад для нього.
 
-[![Короткий огляд гри «Мафія»](docs/mafia-demo.gif)](https://raw.githubusercontent.com/Mindfuck/MafiaHost/main/docs/mafia-demo.mp4)
+[![Короткий огляд гри «Мафія»](docs/mafia-demo.gif)](https://raw.githubusercontent.com/FimSuffix/MafiaHost/main/docs/mafia-demo.mp4)
 
-[Переглянути короткий ролик без звуку (MP4)](https://raw.githubusercontent.com/Mindfuck/MafiaHost/main/docs/mafia-demo.mp4)
+[Переглянути короткий ролик без звуку (MP4)](https://raw.githubusercontent.com/FimSuffix/MafiaHost/main/docs/mafia-demo.mp4)
 
 | Пульт ведучого після нічних ходів | Стіл гравця під час промови |
 |:---:|:---:|
@@ -111,7 +113,7 @@ Fim Suffix розглядає пропозиції з обох платформ 
 
 ## Оновлення
 
-На кроці **Система** локальний майстер показує встановлену версію й перевіряє [останні випуски GitHub](https://github.com/Mindfuck/MafiaHost/releases/latest) при відкритті й кожні 30 хвилин, поки цей крок відкритий. Для позачергової перевірки натисніть **«Перевірити оновлення»**. Для цього не потрібен ключ GitHub. Перевірка не передає ігрових даних.
+На кроці **Система** локальний майстер показує встановлену версію й перевіряє [останні випуски GitHub](https://github.com/FimSuffix/MafiaHost/releases/latest) при відкритті й кожні 30 хвилин, поки цей крок відкритий. Для позачергової перевірки натисніть **«Перевірити оновлення»**. Для цього не потрібен ключ GitHub. Перевірка не передає ігрових даних.
 
 - Коли є нова версія, відкрийте **«Що нового»**. Між партіями натисніть **«Завантажити й оновити»** та підтвердьте перезапуск. Усіх учасників буде від’єднано. Після запуску перевірте адресу тунелю й за потреби надішліть нове запрошення.
 - Лаунчер завантажує ZIP для своєї системи й архітектури, звіряє розмір і SHA-256 із метаданими GitHub та розпаковує файли в тимчасову теку. На Mac також перевіряється підпис пакета. Потрібен дозвіл на запис у теку встановлення, на Mac поруч із застосунком. Не закривайте програму, поки триває оновлення.
@@ -145,7 +147,7 @@ Fim Suffix розглядає пропозиції з обох платформ 
 
 ## Повідомити про проблему
 
-Відкрийте [GitHub Issues](https://github.com/Mindfuck/MafiaHost/issues) з майстра, пульта або столу. Пошукайте схожу проблему. Якщо її немає, натисніть **New issue**. Вкажіть версію гри, ОС, браузер, свої дії, очікуваний і фактичний результат. Усе опубліковане буде видиме іншим. Не додавайте приватних адрес, ключів, файлів кімнати чи зображень людей без їхньої згоди.
+Відкрийте [GitHub Issues](https://github.com/FimSuffix/MafiaHost/issues) з майстра, пульта або столу. Пошукайте схожу проблему. Якщо її немає, натисніть **New issue**. Вкажіть версію гри, ОС, браузер, свої дії, очікуваний і фактичний результат. Усе опубліковане буде видиме іншим. Не додавайте приватних адрес, ключів, файлів кімнати чи зображень людей без їхньої згоди.
 
 Гра не створює звернень і не надсилає скриншотів чи журналів.
 

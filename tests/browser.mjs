@@ -76,7 +76,7 @@ try {
   assert.match(await broadcast.title(), /ОБС стрім/)
   for (const view of [panel, clients[0]]) {
     const link = view.getByRole('link', { name: /GitHub Issues/ })
-    assert.equal(await link.getAttribute('href'), 'https://github.com/Mindfuck/MafiaHost/issues')
+    assert.equal(await link.getAttribute('href'), 'https://github.com/FimSuffix/MafiaHost/issues')
     assert.equal(await link.getAttribute('target'), '_blank')
   }
   assert.equal(await broadcast.getByRole('link', { name: /GitHub Issues/ }).count(), 0)

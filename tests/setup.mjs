@@ -39,7 +39,7 @@ try {
     'none',
   )
   const issues = page.getByRole('link', { name: /GitHub Issues/ })
-  assert.equal(await issues.getAttribute('href'), 'https://github.com/Mindfuck/MafiaHost/issues')
+  assert.equal(await issues.getAttribute('href'), 'https://github.com/FimSuffix/MafiaHost/issues')
   assert.match(await issues.getAttribute('rel'), /noreferrer/)
   await page.locator('summary').filter({ hasText: 'Власний домен і TURN' }).click()
   await page.locator('summary').filter({ hasText: 'Як створити постійний' }).click()

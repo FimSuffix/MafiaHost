@@ -174,7 +174,7 @@ function Updates({ lock }: { lock: (v: boolean) => void }) {
             <p>
               {tr('Для цієї інсталяції доступне ручне оновлення.')}{' '}
               <a
-                href={'https://github.com/Mindfuck/MafiaHost/releases/tag/' + info.tag}
+                href={'https://github.com/FimSuffix/MafiaHost/releases/tag/' + info.tag}
                 target="_blank"
                 rel="noreferrer"
               >

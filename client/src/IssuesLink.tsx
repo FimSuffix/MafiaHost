@@ -6,7 +6,7 @@ export function IssuesLink({ compact = false }: { compact?: boolean }) {
   return (
     <a
       className="button issues-link"
-      href="https://github.com/Mindfuck/MafiaHost/issues"
+      href="https://github.com/FimSuffix/MafiaHost/issues"
       target="_blank"
       rel="noopener noreferrer"
       title={label}
