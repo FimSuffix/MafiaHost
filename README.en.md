@@ -23,6 +23,22 @@ Host a live game of Mafia with webcams, a moderator panel and a separate OBS sce
 
 [All releases](https://github.com/Mindfuck/MafiaHost/releases) · [SHA-256 checksums](https://github.com/Mindfuck/MafiaHost/releases/latest/download/SHA256SUMS.txt)
 
+## Try the game without a camera
+
+Open **System → Game demo** in the setup wizard. Eight simulated players are already seated. The demo runs in its own tab without creating a room, connecting to a match or asking for a camera or microphone.
+
+- Switch between the host, any player and OBS to see the same move from different perspectives.
+- Choose one of 16 chapters, from the lobby through the MVP vote. Try nominating someone, investigating a player at night or voting.
+- Use **Next** to let the demo make a move, **Autoplay** for a guided game or the back arrow to undo a step. Selecting a chapter resets the table to that example.
+
+[![Mafia gameplay preview](docs/mafia-demo.gif)](https://raw.githubusercontent.com/Mindfuck/MafiaHost/main/docs/mafia-demo.mp4)
+
+[Watch the short silent trailer (MP4)](https://raw.githubusercontent.com/Mindfuck/MafiaHost/main/docs/mafia-demo.mp4)
+
+| Host reviewing night actions | Player making a speech |
+|:---:|:---:|
+| [![Night actions in the host panel](docs/demo-host.jpg)](docs/demo-host.jpg) | [![A player’s view during a speech](docs/demo-player.jpg)](docs/demo-player.jpg) |
+
 ## Choose a language
 
 Ukrainian is the default. Select **English** in the wizard, on the guest sign-in screen or in **Settings** at the table. You can switch while playing without leaving your seat. The choice is saved in this browser. Each participant can choose independently.
@@ -62,17 +78,10 @@ If a link appeared on stream, use **Replace guest link** or **Replace host link*
 - In **Device check**, speak and watch the meter. **Record 3 s** and play the clip to check your microphone. The test stays in browser memory. Choose **Speakers** or use system settings if the browser lacks an output picker. The selected output applies to voices, music, effects and test playback.
 - **Framing and mirroring** previews your card. Fit the whole image, mirror it, zoom in and drag the image or use the horizontal and vertical sliders. **Reset framing** restores the full picture. Other participants and OBS see your framing. With adaptive cards the initial preview uses 16:9. At the table it follows your actual card. Other screens may have different proportions.
 - Under **Theme and OBS scene → Table cards**, choose **Standard · 16:9** (default), **Classic · 4:3** or **Adaptive · fill the table**. The host always sees equal-priority cameras. During speeches, defense and farewell the speaker can occupy up to four ordinary slots on other screens. The grid balances the rows and keeps a stable layout as targets change.
-- **Animations and transitions** are enabled by default. Open **Preview animations** in the wizard for a synthetic table. Use **Settings → Enhanced animations** to change only your browser or restore the room default. The system reduced-motion preference takes precedence. For OBS, use `?lite=1` before the private fragment.
+- **Animations and transitions** are enabled by default. Use **Settings → Enhanced animations** to change only your browser or restore the room default. The system reduced-motion preference takes precedence. For OBS, use `?lite=1` before the private fragment.
 - Browser noise suppression and automatic gain are the initial voice settings. DeepFilterNet3 is an optional on-device filter. The browser takes over if the filter is unavailable or overloaded. Disable processing if a separate audio chain already handles your voice.
 - **My microphone** changes your outgoing gain up to 150%. Gold shows amplification above 100%. Other personal mixer sliders affect what you hear. Your own microphone is silent locally except when you explicitly play a test recording. Hosts can also change a player’s level for everyone.
 - The client requests a wake lock while the table is visible. Battery saving can prevent it. On unstable networks it can reduce video load and try to recover automatically.
-
-<details>
-<summary>Preview the card effects</summary>
-
-![Night actions on a demonstration table](docs/effects.gif)
-
-</details>
 
 ## Host a match
 

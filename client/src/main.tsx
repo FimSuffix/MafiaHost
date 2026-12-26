@@ -7,6 +7,8 @@ import '@fontsource/oswald/cyrillic-600.css'
 import './style.css'
 import './noir.css'
 import { X } from 'lucide-react'
+const Demo = lazy(() => import('./Demo'))
+const demo = new URLSearchParams(location.search).get('demo') === '1'
 const Preview = lazy(() => import('./Preview'))
 const preview = new URLSearchParams(location.search).get('preview') === 'noir'
 const Setup = lazy(() => import('./Setup'))
@@ -83,9 +85,11 @@ function App() {
       host: tr('Ведучий'),
       broadcast: tr('ОБС стрім'),
     }
-    document.title = preview
-      ? tr('Нуар · Перегляд ефектів')
-      : (titles[mode] || tr('Майстер запуску')) + tr(' · Мафія')
+    document.title = demo
+      ? tr('Демо гри') + tr(' · Мафія')
+      : preview
+        ? tr('Нуар · Перегляд ефектів')
+        : (titles[mode] || tr('Майстер запуску')) + tr(' · Мафія')
   }, [language])
   return (
     <Suspense
@@ -95,7 +99,9 @@ function App() {
         </div>
       }
     >
-      {preview ? (
+      {demo ? (
+        <Demo />
+      ) : preview ? (
         <Preview />
       ) : mode && mode !== 'setup' ? (
         <Table id={id} user={mode as 'host' | 'play' | 'broadcast'} />

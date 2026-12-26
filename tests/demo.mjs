@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import { chromium } from '@playwright/test'
+
+const base = process.env.BASE_URL || 'http://127.0.0.1:3000'
+const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined })
+try {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } })
+  page.setDefaultTimeout(60000)
+  const unexpected = []
+  page.on('pageerror', (e) => unexpected.push(e.message))
+  page.on('websocket', () => unexpected.push('websocket'))
+  page.on('request', (r) => {
+    if (/^\/(api|socket.io|rtc)\//.test(new URL(r.url()).pathname)) unexpected.push('network: ' + r.method())
+  })
+  await page.addInitScript(() => {
+    window.captureAttempts = 0
+    navigator.mediaDevices.getUserMedia = async () => {
+      window.captureAttempts++
+      throw Error('Unexpected capture request')
+    }
+  })
+  await page.goto(base + '/setup?demo=1&lang=uk')
+  const chapter = page.getByLabel('Етап демо')
+  const seat = page.getByLabel('Дивитися як')
+  await page.locator('.demo-table .tile[data-seat="1"]').waitFor()
+  assert.equal(await chapter.locator('option').count(), 16)
+  await chapter.selectOption('speech')
+  await page.locator('.tile[data-seat="2"]').click()
+  await page.locator('.confirm-choice:enabled').click()
+  await page.locator('[data-seat="2"] .suspicion').waitFor()
+  await seat.selectOption('1')
+  await page.locator('[data-seat="2"] .suspicion').waitFor()
+  await chapter.selectOption('sheriff')
+  await page.locator('.tile[data-seat="4"]').click()
+  await page.locator('.tile[data-seat="4"].targeted').waitFor()
+  await seat.selectOption('-1')
+  await page.locator('.obs [data-seat="4"] .visits').waitFor()
+  await chapter.selectOption('wake')
+  await seat.selectOption('0')
+  const marks = page.locator('.tile[data-seat="1"] .visits')
+  await marks.waitFor()
+  assert.ok(await marks.evaluate((element) => {
+    const tile = element.closest('.tile')
+    const number = tile.querySelector('.seat-name').getBoundingClientRect()
+    const actions = element.getBoundingClientRect()
+    const media = tile.querySelector('.quick-media').getBoundingClientRect()
+    return actions.left >= number.right && actions.top < number.bottom && actions.right <= media.left
+  }))
+  await chapter.selectOption('end')
+  await page.getByText('До обговорення', { exact: true }).click()
+  for (const [width, height, view] of [[1280, 800, '0'], [320, 568, '0'], [390, 844, '1'], [667, 375, '1']]) {
+    await page.setViewportSize({ width, height })
+    await seat.selectOption(view)
+    await page.locator('.vote-mvp').waitFor()
+    assert.ok(await page.locator('.final-line').evaluate((menu) =>
+      [...menu.children].every((item) => {
+        const r = item.getBoundingClientRect()
+        return r.y >= 0 && r.x >= 0 && r.right <= innerWidth && r.bottom <= innerHeight &&
+          item.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })), 'Visible discussion menu at ' + width)
+  }
+  await page.locator('.vote-mvp').click()
+  await page.getByLabel('MVP · №3', {exact:true}).click()
+  await page.getByText('Проголосувати за №3', { exact: true }).click()
+  await page.locator('.mvp-winner').waitFor()
+  assert.equal(await page.evaluate(() => window.captureAttempts), 0)
+  assert.deepEqual(unexpected, [])
+  console.log('Offline demo, player and OBS perspectives, compact actions and MVP OK')
+} finally {
+  await browser.close()
+}

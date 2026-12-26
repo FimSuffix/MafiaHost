@@ -462,7 +462,7 @@ function Edit({
   seat: number
   act: Act
   close: () => void
-  invite: () => void
+  invite?: () => void
 }) {
   const [level, adjust] = useState<number>()
   const after = useRef<number>(0)
@@ -673,10 +673,12 @@ function Edit({
           {tr('Вилучити через дисконект')}
         </button>
       )}
-      <button className="danger" onClick={() => confirm(true)}>
-        <UserMinus />
-        {tr('Виключити гравця')}
-      </button>
+      {invite && (
+        <button className="danger" onClick={() => confirm(true)}>
+          <UserMinus />
+          {tr('Виключити гравця')}
+        </button>
+      )}
     </div>
   )
 }
@@ -714,7 +716,15 @@ function useClock(v?: View) {
     now: time,
   }
 }
-export default function Table({ id, user }: { id: string; user: User }) {
+export default function Table({
+  id,
+  user,
+  demo,
+}: {
+  id: string
+  user: User
+  demo?: { view: View; act: Act }
+}) {
   const host = user === 'host',
     obs = user === 'broadcast',
     key = 'seat-' + id
@@ -731,12 +741,13 @@ export default function Table({ id, user }: { id: string; user: User }) {
   const [owner, setOwner] = useState(false)
   const [handoff, setHandoff] = useState<'delegated' | 'revoked'>()
   const [departure, departed] = useState<'left' | 'kicked'>()
-  const [snapshot, set] = useState<View>(),
+  const [liveView, set] = useState<View>(),
     [ticket, grant] = useState(''),
     [ice, turn] = useState<RTCIceServer>(),
     [error, warn] = useState(''),
     [lost, status] = useState(false)
-  const graphics = useLite(snapshot?.settings.effects, 'mafia-lite-' + user)
+  const snapshot = demo?.view ?? liveView
+  const graphics = useLite(snapshot?.settings.effects, demo ? 'demo-lite' : 'mafia-lite-' + user)
   const animate = !graphics.simplified
   const v = useMemo(
     () =>
@@ -759,7 +770,7 @@ export default function Table({ id, user }: { id: string; user: User }) {
       } catch {}
       return { cam: true, mic: true, audio: '', video: '' }
     }),
-    [dialog, show] = useState(host || returning ? 'devices' : ''),
+    [dialog, show] = useState(!demo && (host || returning) ? 'devices' : ''),
     [actor, select] = useState(0),
     [seat, choose] = useState(0),
     [bubbles, pop] = useState<Record<number, ReactionData>>({}),
@@ -781,13 +792,13 @@ export default function Table({ id, user }: { id: string; user: User }) {
     if (dialog === 'mvp' && !v?.mvpBallot) show('')
   }, [dialog, v?.mvpBallot])
   const checking = dialog === 'devices'
-  useKeepAwake(!!v && !obs)
+  useKeepAwake(!demo && !!v && !obs)
   const outputError = useOutputDevice(devices.output || '', () =>
     edit((old) => ({ ...old, output: '' })),
   )
   const inputs = useInputs(
     devices,
-    !obs && (!!v || prejoin),
+    !demo && !obs && (!!v || prejoin),
     prejoin || checking || !!v?.publishing?.mic,
     prejoin || checking || !!v?.publishing?.camera,
   )
@@ -820,7 +831,7 @@ export default function Table({ id, user }: { id: string; user: User }) {
       ? tr('Мікрофон · ') + inputs.audio.error
       : ''
   const { room, msg, retry, resume, receipt, reduced } = useMedia(
-    v,
+    demo ? undefined : v,
     checking ? undefined : inputs.video.track,
     checking ? undefined : inputs.audio.track,
     socket.current,
@@ -840,11 +851,11 @@ export default function Table({ id, user }: { id: string; user: User }) {
     resume()
   }
   const { seconds, now } = useClock(v),
-    { levels, volume } = useSound(v, seconds, !!participant(room, 0)?.isSpeaking)
+    { levels, volume } = useSound(demo ? undefined : v, seconds, !!participant(room, 0)?.isSpeaking)
   const { morning, reported } = useMorning(v, now)
   const who = host ? (v?.actors.includes(actor) ? actor : v?.actors[0] || 0) : v?.me || 0
   const act: Act = (type, extra) => {
-    if (socket.current?.connected && ticket) {
+    if (demo || (socket.current?.connected && ticket)) {
       if (type === 'nominate' && v && extra?.target && nominationTaken(v, extra.target)) {
         warn('№' + extra.target + tr(' уже виставляли сьогодні. Оберіть іншого гравця.'))
         return
@@ -900,8 +911,32 @@ export default function Table({ id, user }: { id: string; user: User }) {
                 : {}),
             }
           : {}
-      socket.current.emit('act', { type, ...extra, ...approval })
+      if (demo) {
+        if (type === 'react' || type === 'teamReact') {
+          react(v!.me, {
+            value: String(extra?.value),
+            targets: extra?.targets,
+            privateTeam: type === 'teamReact',
+          })
+          return
+        }
+        if (type === 'newGame') clearGame()
+        demo.act(type, { ...extra, ...approval })
+      } else socket.current!.emit('act', { type, ...extra, ...approval })
     } else warn(tr('Немає зв’язку. Після відновлення повторіть дію.'))
+  }
+  function react(seat: number, reaction: ReactionData) {
+    pop((old) => ({ ...old, [seat]: reaction }))
+    setTimeout(
+      () =>
+        pop((old) => {
+          if (old[seat] !== reaction) return old
+          const next = { ...old }
+          delete next[seat]
+          return next
+        }),
+      reactionDuration,
+    )
   }
   function clearGame(resetAt?: number) {
     show('')
@@ -1075,23 +1110,13 @@ export default function Table({ id, user }: { id: string; user: User }) {
       })
       .on('warning', (text: string) => warn(gameText(text)))
       .on('reaction', ({ seat, value, targets, privateTeam }) => {
-        const reaction = { value, targets, privateTeam }
-        pop((old) => ({ ...old, [seat]: reaction }))
-        setTimeout(
-          () =>
-            pop((old) => {
-              if (old[seat] !== reaction) return old
-              const next = { ...old }
-              delete next[seat]
-              return next
-            }),
-          reactionDuration,
-        )
+        react(seat, { value, targets, privateTeam })
       })
     if (sock.connected) void start()
     else sock.connect()
   }
   useEffect(() => {
+    if (demo) return
     if (user !== 'play' || localStorage.getItem(key) || rescue.current) join()
     else {
       const sock = io({ transports: ['websocket'], reconnectionDelayMax: 6000, timeout: 10000 })
@@ -1194,6 +1219,7 @@ export default function Table({ id, user }: { id: string; user: User }) {
     })
   }
   useEffect(() => {
+    if (demo && obs) return
     if (obs) {
       const toggle = (e: KeyboardEvent) => {
         if (e.code === 'KeyM') mixer((x) => !x)
@@ -1391,6 +1417,7 @@ export default function Table({ id, user }: { id: string; user: User }) {
   )
   const table = (
     <div
+      data-discussion={discussion || undefined}
       data-bar={obs ? settings.obsBar : undefined}
       data-theme={settings.theme}
       data-lite={graphics.simplified || !settings.effects || undefined}
@@ -1479,7 +1506,7 @@ export default function Table({ id, user }: { id: string; user: User }) {
                 <span>{v.locked ? tr('Відкрити лобі') : tr('Закрити лобі')}</span>
               </button>
             )}
-            {host && (
+            {!demo && host && (
               <button
                 title={tr('Запросити гостей')}
                 onClick={async () => {
@@ -1508,21 +1535,26 @@ export default function Table({ id, user }: { id: string; user: User }) {
                 {tr(roles[me.role])}
               </button>
             )}
-            <IssuesLink compact />
+            {!demo && <IssuesLink compact />}
             <button title={tr('Довідник ролей')} onClick={() => show('guide')}>
               <Info />
             </button>
             <button title={tr('Довідка')} onClick={() => show('help')}>
               <CircleHelp />
             </button>
-            <button
-              title={tr('Перевірити з’єднання')}
-              aria-label={tr('Перевірити з’єднання')}
-              onClick={() => void diagnose()}
-            >
-              <Activity />
-            </button>
-            {user === 'play' && (
+            {!demo && (
+              <>
+                {' '}
+                <button
+                  title={tr('Перевірити з’єднання')}
+                  aria-label={tr('Перевірити з’єднання')}
+                  onClick={() => void diagnose()}
+                >
+                  <Activity />
+                </button>
+              </>
+            )}{' '}
+            {!demo && user === 'play' && (
               <button
                 className="leave-room"
                 title={tr('Вийти з кімнати')}
@@ -1590,54 +1622,6 @@ export default function Table({ id, user }: { id: string; user: User }) {
             <div className="command-content">
               {final && !discussion && !host && (
                 <small>{tr('Гру завершено. Ведучий відкриє обговорення.')}</small>
-              )}
-              {discussion && (
-                <div className="row between final-line">
-                  <strong>{tr(v.winner ?? '')}</strong>
-                  {v.mvp ? (
-                    <strong className="mvp-winner" data-private>
-                      <Trophy /> MVP · №{v.mvp} · {v.players.find((p) => p.seat === v.mvp)?.name}
-                    </strong>
-                  ) : (
-                    v.mvpBallot && (
-                      <button
-                        className="vote-mvp"
-                        onClick={() => show('mvp')}
-                        aria-pressed={!!v.mvpBallot.voted}
-                      >
-                        <Trophy />
-                        {v.mvpBallot.voted
-                          ? 'MVP'
-                          : v.mvpBallot.round > 1
-                            ? tr('Переголосувати за MVP')
-                            : tr('Голосувати за MVP')}{' '}
-                        · {v.mvpBallot.cast}/{v.mvpBallot.total}
-                      </button>
-                    )
-                  )}
-                  {host && (
-                    <button
-                      className="obs-stats-toggle"
-                      aria-pressed={!!v.obsStats}
-                      title={tr('Статистика на екрані OBS')}
-                      onClick={() => act('obsStats', { value: !v.obsStats })}
-                    >
-                      <ChartColumn />
-                      <span>
-                        {v.obsStats ? tr('Сховати статистику в OBS') : tr('Показати статистику в OBS')}
-                      </span>
-                    </button>
-                  )}
-                  {host && (
-                    <button className="primary" onClick={() => show('newGame')}>
-                      <RotateCcw />
-                      {tr('Нова гра')}
-                    </button>
-                  )}
-                  <button onClick={() => showSummary(!summary)}>
-                    {summary ? tr('Показати стіл') : tr('Підсумки гри')}
-                  </button>
-                </div>
               )}
               {host && v.phase === 'DEAL' && <Deal v={v} act={act} />}
               {v.phase === 'DEAL' && !host && !me?.role && (
@@ -1739,7 +1723,7 @@ export default function Table({ id, user }: { id: string; user: User }) {
               {host && v.nightSummary && (
                 <div className="decision-list" data-private>
                   {v.nightSummary.map((item) => (
-                    <span key={item}>{item}</span>
+                    <span key={item}>{gameText(item)}</span>
                   ))}
                 </div>
               )}
@@ -1791,38 +1775,91 @@ export default function Table({ id, user }: { id: string; user: User }) {
               <Choice v={v} act={act} actor={who} select={select} />
             </div>
           </div>
+          {discussion && (
+            <div className="row between final-line">
+              <strong>{tr(v.winner ?? '')}</strong>
+              {v.mvp ? (
+                <strong className="mvp-winner" data-private>
+                  <Trophy /> MVP · №{v.mvp} · {v.players.find((p) => p.seat === v.mvp)?.name}
+                </strong>
+              ) : (
+                v.mvpBallot && (
+                  <button
+                    className="vote-mvp"
+                    onClick={() => show('mvp')}
+                    aria-pressed={!!v.mvpBallot.voted}
+                  >
+                    <Trophy />
+                    {v.mvpBallot.voted
+                      ? 'MVP'
+                      : v.mvpBallot.round > 1
+                        ? tr('Переголосувати за MVP')
+                        : tr('Голосувати за MVP')}{' '}
+                    · {v.mvpBallot.cast}/{v.mvpBallot.total}
+                  </button>
+                )
+              )}
+              {host && (
+                <button
+                  className="obs-stats-toggle"
+                  aria-pressed={!!v.obsStats}
+                  title={tr('Статистика на екрані OBS')}
+                  onClick={() => act('obsStats', { value: !v.obsStats })}
+                >
+                  <ChartColumn />
+                  <span>
+                    {v.obsStats ? tr('Сховати статистику в OBS') : tr('Показати статистику в OBS')}
+                  </span>
+                </button>
+              )}
+              {host && (
+                <button className="primary" onClick={() => show('newGame')}>
+                  <RotateCcw />
+                  {tr('Нова гра')}
+                </button>
+              )}
+              <button onClick={() => showSummary(!summary)}>
+                {summary ? tr('Показати стіл') : tr('Підсумки гри')}
+              </button>
+            </div>
+          )}
           <div className="row controls">
-            <button
-              title={tr('Мікрофон')}
-              aria-pressed={myMic}
-              className={myMic ? '' : 'off'}
-              disabled={!v.publishing?.mic}
-              aria-describedby={me && !me.mic ? 'mic-restriction' : undefined}
-              onClick={() =>
-                inputs.audio.error ? inputs.audio.retry() : edit({ ...devices, mic: !devices.mic })
-              }
-            >
-              {myMic ? <Mic /> : <MicOff />}
-            </button>
-            <button
-              title={tr('Камера')}
-              aria-pressed={myCam}
-              className={inputs.video.track ? '' : 'off'}
-              disabled={!v.publishing?.camera && !(me?.hidden && alive(me))}
-              onClick={() =>
-                inputs.video.error ? inputs.video.retry() : edit({ ...devices, cam: !devices.cam })
-              }
-            >
-              {myCam ? <Video /> : <VideoOff />}
-            </button>
-            <button
-              title={tr('Перевірка пристроїв')}
-              className="device-test"
-              aria-label={tr('Перевірка пристроїв')}
-              onClick={checkDevices}
-            >
-              <Headset />
-            </button>
+            {!demo && (
+              <>
+                {' '}
+                <button
+                  title={tr('Мікрофон')}
+                  aria-pressed={myMic}
+                  className={myMic ? '' : 'off'}
+                  disabled={!v.publishing?.mic}
+                  aria-describedby={me && !me.mic ? 'mic-restriction' : undefined}
+                  onClick={() =>
+                    inputs.audio.error ? inputs.audio.retry() : edit({ ...devices, mic: !devices.mic })
+                  }
+                >
+                  {myMic ? <Mic /> : <MicOff />}
+                </button>
+                <button
+                  title={tr('Камера')}
+                  aria-pressed={myCam}
+                  className={inputs.video.track ? '' : 'off'}
+                  disabled={!v.publishing?.camera && !(me?.hidden && alive(me))}
+                  onClick={() =>
+                    inputs.video.error ? inputs.video.retry() : edit({ ...devices, cam: !devices.cam })
+                  }
+                >
+                  {myCam ? <Video /> : <VideoOff />}
+                </button>
+                <button
+                  title={tr('Перевірка пристроїв')}
+                  className="device-test"
+                  aria-label={tr('Перевірка пристроїв')}
+                  onClick={checkDevices}
+                >
+                  <Headset />
+                </button>
+              </>
+            )}{' '}
             {receipt && !sender && !final && (
               <small className="receipt" role="status">
                 {receipt}
@@ -1830,15 +1867,20 @@ export default function Table({ id, user }: { id: string; user: User }) {
             )}
             {host ? (
               <>
-                <button
-                  title={
-                    settings.music ? tr('Вимкнути музику для всіх') : tr('Увімкнути музику для всіх')
-                  }
-                  className={settings.music ? '' : 'off'}
-                  onClick={() => act('music')}
-                >
-                  <Music />
-                </button>
+                {!demo && (
+                  <>
+                    {' '}
+                    <button
+                      title={
+                        settings.music ? tr('Вимкнути музику для всіх') : tr('Увімкнути музику для всіх')
+                      }
+                      className={settings.music ? '' : 'off'}
+                      onClick={() => act('music')}
+                    >
+                      <Music />
+                    </button>
+                  </>
+                )}{' '}
                 {(['muted', 'hidden'] as const).map((k) => {
                   const off = activePlayers.length > 0 && activePlayers.every((p) => p[k])
                   const label =
@@ -2087,7 +2129,12 @@ export default function Table({ id, user }: { id: string; user: User }) {
                 {error && <p role="alert">{error}</p>}
               </>
             ) : dialog === 'edit' ? (
-              <Edit invite={invite} key={seat} {...{ v, seat, act }} close={() => show('')} />
+              <Edit
+                invite={demo ? undefined : invite}
+                key={seat}
+                {...{ v, seat, act }}
+                close={() => show('')}
+              />
             ) : dialog === 'help' ? (
               host ? (
                 <>
@@ -2131,7 +2178,7 @@ export default function Table({ id, user }: { id: string; user: User }) {
             ) : (
               <>
                 <Language />
-                {host && (
+                {host && !demo && (
                   <section className="game-links">
                     <h3>{tr('Посилання на гру')}</h3>
                     {links.map(([name, link]) => (
@@ -2165,36 +2212,41 @@ export default function Table({ id, user }: { id: string; user: User }) {
                     )}
                   </section>
                 )}
-                <h3>{tr('Звук')}</h3>
-                <small>
-                  {tr(
-                    '«Мій мікрофон» змінює звук для інших. Золота частина шкали — підсилення понад 100%. Решта повзунків діє лише для вас.',
-                  )}
-                </small>
-                {sound}
-                <div className="row wrapline device-actions">
-                  <button
-                    onClick={() => {
-                      show('')
-                      void diagnose()
-                    }}
-                  >
-                    <RefreshCw />
-                    {tr('Перевірити й відновити зв’язок')}
-                  </button>
-                  <button onClick={checkDevices}>
-                    <Headset />
-                    {tr('Перевірка пристроїв')}
-                  </button>
-                  <button
-                    onClick={() => {
-                      retry()
-                      show('')
-                    }}
-                  >
-                    {tr('Перепідключити медіа')}
-                  </button>
-                </div>
+                {!demo && (
+                  <>
+                    {' '}
+                    <h3>{tr('Звук')}</h3>
+                    <small>
+                      {tr(
+                        '«Мій мікрофон» змінює звук для інших. Золота частина шкали — підсилення понад 100%. Решта повзунків діє лише для вас.',
+                      )}
+                    </small>
+                    {sound}
+                    <div className="row wrapline device-actions">
+                      <button
+                        onClick={() => {
+                          show('')
+                          void diagnose()
+                        }}
+                      >
+                        <RefreshCw />
+                        {tr('Перевірити й відновити зв’язок')}
+                      </button>
+                      <button onClick={checkDevices}>
+                        <Headset />
+                        {tr('Перевірка пристроїв')}
+                      </button>
+                      <button
+                        onClick={() => {
+                          retry()
+                          show('')
+                        }}
+                      >
+                        {tr('Перепідключити медіа')}
+                      </button>
+                    </div>
+                  </>
+                )}{' '}
                 <label className="lite-control">
                   <input
                     type="checkbox"
@@ -2217,10 +2269,15 @@ export default function Table({ id, user }: { id: string; user: User }) {
                     {tr('Як у налаштуваннях кімнати')}
                   </button>
                 )}
-                <p>
-                  {tr('Відео · ')}
-                  {v.codec.toUpperCase()}
-                </p>
+                {!demo && (
+                  <>
+                    {' '}
+                    <p>
+                      {tr('Відео · ')}
+                      {v.codec.toUpperCase()}
+                    </p>
+                  </>
+                )}{' '}
                 {host && (
                   <div className="editor">
                     <SceneSettings settings={settings} change={(key, value) => act(key, { value })} />
@@ -2258,10 +2315,15 @@ export default function Table({ id, user }: { id: string; user: User }) {
                           ))}
                       </Select>
                     </label>
-                    <button onClick={() => normalize(!balance)}>
-                      {balance && <Check />}
-                      {tr(' Вирівняти гучність усіх')}
-                    </button>
+                    {!demo && (
+                      <>
+                        {' '}
+                        <button onClick={() => normalize(!balance)}>
+                          {balance && <Check />}
+                          {tr(' Вирівняти гучність усіх')}
+                        </button>
+                      </>
+                    )}{' '}
                     {(['compat', 'spoilers', 'obsNight', 'effects'] as const).map((k) => (
                       <button
                         key={k}

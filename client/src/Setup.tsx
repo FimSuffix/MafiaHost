@@ -512,9 +512,21 @@ export default function Setup() {
         {step === 0 && (
           <>
             {h && <Updates lock={lock} />}
-            <a className="noir-sample" href="/setup?preview=noir" target="_blank" rel="noreferrer">
-              <strong>{tr('Перегляд анімацій')}</strong>
-              <small>{tr('Спробувати без камери та гравців ↗')}</small>
+            <a
+              className="noir-sample"
+              href={
+                '/setup?demo=1&lang=' +
+                locale +
+                '&theme=' +
+                encodeURIComponent(s.theme) +
+                '&layout=' +
+                s.cardLayout
+              }
+              target="_blank"
+              rel="noreferrer"
+            >
+              <strong>{tr('Демо гри')}</strong>
+              <small>{tr('Спробуйте пульт, місце гравця й OBS без камери та мікрофона ↗')}</small>
             </a>
             <section className="box diagnostic">
               <div className="row between title">

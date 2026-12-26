@@ -380,6 +380,13 @@ try {
     [panel, 2],
     [guest, 3],
   ]) {
+    // The whole row must be visible before Playwright can scroll any button into view.
+    assert.ok(await device.locator('.final-line').evaluate((row) =>
+      [...row.querySelectorAll('button')].every((button) => {
+        const r = button.getBoundingClientRect()
+        return r.top >= 0 && r.bottom <= innerHeight && r.left >= 0 && r.right <= innerWidth &&
+          button.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+      })))
     await device.locator('.vote-mvp').click()
     if (device === guest) assert.ok(await guest.getByLabel('MVP · №2').isDisabled())
     await device.getByLabel('MVP · №' + n).click()

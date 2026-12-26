@@ -1,0 +1,230 @@
+import { useEffect, useState } from 'react'
+import { ArrowRight, ChevronLeft, Clapperboard, Eye, Pause, Play, RotateCcw, X } from 'lucide-react'
+import { themes, type Act } from '../../shared/model'
+import {
+  chapter,
+  chapters,
+  example,
+  interact,
+  perspective,
+  step,
+  type Chapter,
+  type Practice,
+} from './demoGame'
+import { gameText, tr, useLanguage } from './i18n'
+import Table from './Table'
+import './demo.css'
+
+const query = new URLSearchParams(location.search)
+function initial() {
+  const room = example('day')
+  const theme = query.get('theme'),
+    layout = query.get('layout')
+  if (theme && Object.hasOwn(themes, theme)) room.settings.theme = theme
+  if (layout === 'auto' || layout === 'standard') room.settings.cardLayout = layout
+  return room
+}
+
+const help: Record<Chapter, string> = {
+  lobby: 'Перетягніть картку на інше місце або роздайте ролі.',
+  deal: 'Спробуйте поміняти ролі місцями, а потім підтвердьте роздачу.',
+  meet: 'Перемкніться на OBS, щоб побачити представлення ролей.',
+  day: 'Спробуйте кнопки ведучого або виберіть місце гравця. «Далі» зробить один хід за вас.',
+  speech: 'Клацніть картку, щоб виставити підозрюваного. Ведучий підтверджує вибір.',
+  defense: 'Підозрювані захищаються по черзі. Ведучий може передати слово раніше.',
+  vote: 'Оберіть підозрюваного до завершення відліку. Інші учасники проголосують автоматично.',
+  results: 'У підсумках видно кожен голос. Перейдіть до прощальної промови.',
+  farewell: 'Останнє слово перед вибуттям. Натисніть «Далі», щоб побачити вирок.',
+  night: 'Ведучий відкриває ходи по черзі. Спокусниця може заблокувати чужу дію.',
+  mafia: 'Оберіть ціль із місця Дона. Якщо мафіозі кілька, усі мають погодитися.',
+  sheriff: 'Перевірте підозрюваного з місця шерифа. «Далі» підтвердить хід.',
+  doctor: 'Лікар спочатку лікує, потім шукає маніяка. Вибір можна змінити до підтвердження.',
+  wake: 'Ведучий звіряє нічні рішення та будить місто.',
+  end: 'Перегляньте ролі та перейдіть до обговорення.',
+  discussion: 'Проголосуйте за MVP або перегляньте підсумки партії.',
+}
+
+export default function Demo() {
+  const language = useLanguage()
+  const [room, setRoom] = useState(initial)
+  const [seat, watch] = useState(0)
+  const [generation, restart] = useState(0)
+  const [auto, run] = useState(false)
+  const [error, warn] = useState('')
+  const [past, remember] = useState<Practice[]>([])
+  const [future, ahead] = useState<Practice[]>([])
+  const view = perspective(room, seat)
+  view.undo = !!past.length
+  view.redo = !!future.length
+  const at = chapter(room.game)
+  const done = !!room.game.mvp
+  const phase = room.game.phase
+  const hint = done
+    ? 'Гру завершено. Спробуйте інший етап або почніть з лобі.'
+    : !room.game.meeting && phase === 'MANIAC'
+      ? 'Маніяк може напасти або пропустити хід.'
+      : !room.game.meeting && phase === 'DON'
+        ? 'Дон шукає шерифа. Оберіть гравця для перевірки.'
+        : phase === 'CHECK'
+          ? 'Перевірку завершено. Натисніть «Далі», щоб продовжити.'
+          : phase === 'DECIDE'
+            ? 'Ведучий запускає відлік для голосування.'
+            : help[at]
+  function jump(to: Chapter) {
+    run(false)
+    const next = example(to)
+    const { theme, cardLayout, obsHeight, obsBar, effects, spoilers, obsNight } = room.settings
+    Object.assign(next.settings, { theme, cardLayout, obsHeight, obsBar, effects, spoilers, obsNight })
+    setRoom(next)
+    if (seat > 0 && !next.game.players.some((p) => p.seat === seat)) watch(0)
+    restart((i) => i + 1)
+    remember([])
+    ahead([])
+    warn('')
+  }
+  function travel(back: boolean) {
+    const source = back ? past : future
+    const previous = source.at(-1)
+    if (!previous) return
+    run(false)
+    warn('')
+    if (back) {
+      remember(source.slice(0, -1))
+      ahead([...future, room])
+    } else {
+      ahead(source.slice(0, -1))
+      remember([...past, room])
+    }
+    const copy = structuredClone(previous)
+    if (copy.game.timer.end) copy.game.timer.end = Date.now() + 1000 * copy.game.timer.seconds
+    setRoom(copy)
+  }
+  function change(apply: (draft: Practice) => void) {
+    const draft = structuredClone(room)
+    try {
+      apply(draft)
+      if (seat > 0 && !draft.game.players.some((p) => p.seat === seat)) watch(0)
+      remember([...past.slice(-98), room])
+      ahead([])
+      setRoom(draft)
+      warn('')
+      if (draft.game.mvp) run(false)
+    } catch (e) {
+      run(false)
+      warn((e as Error).message)
+    }
+  }
+  const act: Act = (type, extra) => {
+    run(false)
+    if (type === 'undo' || type === 'redo') return travel(type === 'undo')
+    if (type === 'newGame') return jump('lobby')
+    change((draft) => interact(draft, seat, { type, ...extra }))
+  }
+  useEffect(() => {
+    const g = room.game
+    if (!auto && g.phase !== 'VOTE') return
+    const delay =
+      g.phase === 'VOTE'
+        ? Math.max(0, g.timer.end - Date.now())
+        : g.phase === 'CHECK'
+          ? 7600
+          : g.phase === 'DAWN'
+            ? 10000
+            : g.phase === 'SPEECH' && !g.turnDone
+              ? 2400
+              : 4300
+    const timer = window.setTimeout(() => change(step), delay)
+    return () => clearTimeout(timer)
+  }, [room, auto])
+  function exit() {
+    window.close()
+    if (!window.closed) location.assign('/setup?lang=' + language)
+  }
+  return (
+    <main className="demo">
+      <section className="demo-nav" aria-label={tr('Демо гри')}>
+        <div className="demo-row">
+          <strong>
+            <Clapperboard />
+            {tr('Демо')}
+          </strong>
+          <label>
+            <Eye />
+            <select
+              value={seat}
+              aria-label={tr('Дивитися як')}
+              onChange={(e) => {
+                watch(+e.target.value)
+                warn('')
+              }}
+            >
+              <option value={0}>{tr('Ведучий')}</option>
+              <option value={-1}>OBS</option>
+              {view.players
+                .filter((p) => p.seat)
+                .map((p) => (
+                  <option key={p.seat} value={p.seat}>
+                    №{p.seat} · {p.name}
+                  </option>
+                ))}
+            </select>
+          </label>
+          <label>
+            <select
+              value={at}
+              aria-label={tr('Етап демо')}
+              onChange={(e) => jump(e.target.value as Chapter)}
+            >
+              {Object.entries(chapters).map(([k, v]) => (
+                <option key={k} value={k}>
+                  {tr(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="demo-tools">
+            <button title={tr('Почати з лобі')} onClick={() => jump('lobby')}>
+              <RotateCcw />
+            </button>
+            <button title={tr('На крок назад')} disabled={!past.length} onClick={() => travel(true)}>
+              <ChevronLeft />
+            </button>
+            <button
+              aria-pressed={auto}
+              title={tr('Автопоказ')}
+              onClick={() => {
+                if (done) jump('lobby')
+                run(!auto)
+              }}
+            >
+              {auto ? <Pause /> : <Play />}
+              <span>{auto ? tr('Пауза') : tr('Автопоказ')}</span>
+            </button>
+            <button
+              className="demo-next"
+              onClick={() => {
+                run(false)
+                if (done) jump('lobby')
+                else change(step)
+              }}
+            >
+              {done ? tr('Нова гра') : tr('Далі')}
+              <ArrowRight />
+            </button>
+          </div>
+          <button className="demo-close" title={tr('Вийти з демо')} onClick={exit}>
+            <X />
+          </button>
+        </div>
+        <p role="status" className={error ? 'warn' : ''}>
+          {error
+            ? gameText(error)
+            : tr(hint)}
+        </p>
+      </section>
+      <div className="demo-table" onPointerDown={() => run(false)}>
+        <Table key={generation + ':' + seat} user={view.user} id="demo" demo={{ view, act }} />
+      </div>
+    </main>
+  )
+}

@@ -128,6 +128,7 @@ function useTileLabels() {
       if (row) {
         const labels = [...row.querySelectorAll<HTMLElement>('i, .visits b')]
         row.removeAttribute('data-icons')
+        row.removeAttribute('data-below')
         for (const label of labels) label.hidden = false
         // Prefer recent checks over older entries. Keep as many complete labels as fit.
         for (const label of labels.reverse()) {
@@ -135,6 +136,7 @@ function useTileLabels() {
           label.hidden = true
         }
         if (row.scrollWidth > row.clientWidth) row.setAttribute('data-icons', '')
+        if (row.scrollWidth > row.clientWidth) row.setAttribute('data-below', '')
       }
       const name = caption.querySelector('b')
       const role = caption.querySelector<HTMLElement>('em[data-role] i, .my-mark span')
@@ -153,6 +155,7 @@ function useTileLabels() {
     }
     const resize = new ResizeObserver(fit)
     resize.observe(tile)
+    resize.observe(header)
     const changes = new MutationObserver(fit)
     for (const element of [header, caption])
       changes.observe(element, { childList: true, characterData: true, subtree: true })

@@ -1239,17 +1239,22 @@
 .table .tile .tile-flags [hidden] {
   display: none;
 }
-.table.obs .tile-head {
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 5px;
+.table .tile-head {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 4px;
 }
-.table.obs .tile-head .tile-flags {
+.table .tile-head .quick-media {
+  grid-column: 3;
+  grid-row: 1;
+}
+.table .tile-head .tile-flags {
   grid-column: 2;
+  grid-row: 1;
 }
-.table.obs .tile.presenter .topline {
+.table .tile.presenter .topline {
   grid-column: 1/-1;
 }
-.table.obs .tile .tile-flags :is(.visits span, .turn-tag, .badge) {
+.table .tile .tile-flags :is(.visits span, .turn-tag, .badge) {
   font-size: clamp(11px, 5.5cqmin, 16px);
   padding: 2px 4px;
   gap: 3px;
@@ -1290,8 +1295,9 @@
   }
 }
 @container (max-width:145px) {
-  .table.obs .tile .tile-head .tile-flags {
+  .table .tile .tile-head .tile-flags {
     grid-column: 1/-1;
+    grid-row: 2;
   }
 }
 .table .stage .tile.final-seat:not(.presenter) .caption {
@@ -1357,5 +1363,85 @@
   }
   100% {
     opacity: 0;
+  }
+}
+
+/* On narrow cards only, drop compact icons below the number if the media
+   controls would otherwise overlap them. */
+.table .tile .tile-head .tile-flags[data-below] {
+  grid-column: 1/-1;
+  grid-row: 2;
+  max-width: 100%;
+  overflow: hidden;
+}
+.table .tile .tile-head .tile-flags[data-below] .visits {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.table[data-discussion] > .commands {
+  height: auto !important;
+}
+.table[data-discussion] > .commands:has(.command-content:empty) {
+  display: none;
+}
+.table[data-discussion] > .final-line {
+  flex: none;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+}
+.table[data-discussion] > .final-line > * {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  min-height: 38px;
+  padding: 6px 10px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  line-height: 1.25;
+  justify-content: center;
+  text-align: center;
+}
+.table[data-discussion] > .final-line > strong {
+  display: flex;
+  align-items: center;
+}
+.table[data-discussion]:not(.obs) .stage.table-grid {
+  min-height: 0;
+}
+@media (max-width: 680px) {
+  .table[data-discussion] > .final-line {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .table[data-discussion] > .final-line > * {
+    padding: 5px;
+    font-size: 12px;
+    min-height: 32px;
+  }
+  .table[data-discussion] > .final-line > :first-child,
+  .table[data-discussion] > .final-line > .obs-stats-toggle {
+    grid-column: 1/-1;
+  }
+  .table[data-discussion] > .final-line > :first-child {
+    min-height: 0;
+    padding: 0;
+  }
+  .table[data-discussion] > .final-line:has(.obs-stats-toggle) > :nth-child(2) {
+    grid-column: 1/-1;
+  }
+}
+@media (max-height: 510px) {
+  .table[data-discussion] > .final-line {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .table[data-discussion] > .final-line > * {
+    font-size: 12px;
+    padding: 3px 6px;
+    min-height: 28px;
   }
 }

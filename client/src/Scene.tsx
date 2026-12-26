@@ -1,5 +1,5 @@
 import { tr } from './i18n'
-import { useLayoutEffect, useState, type ReactNode } from 'react'
+import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Radio, Sparkles } from 'lucide-react'
 import { barSizes, scenes, themes, type Settings } from '../../shared/model'
 import { Select } from './Select'
@@ -129,16 +129,19 @@ export function BroadcastViewport({
 }) {
   const width = scenes[height]
   const [fit, setFit] = useState(1)
+  const viewport = useRef<HTMLDivElement>(null)
   useLayoutEffect(() => {
+    const target = viewport.current!
     function resize() {
-      setFit(Math.min(innerWidth / width, innerHeight / height))
+      setFit(Math.min(target.clientWidth / width, target.clientHeight / height))
     }
     resize()
-    window.addEventListener('resize', resize)
-    return () => window.removeEventListener('resize', resize)
+    const observer = new ResizeObserver(resize)
+    observer.observe(target)
+    return () => observer.disconnect()
   }, [width, height])
   return (
-    <div className="broadcast-viewport">
+    <div className="broadcast-viewport" ref={viewport}>
       <div
         className="native-scene"
         style={{ width, height, zoom: fit }}
