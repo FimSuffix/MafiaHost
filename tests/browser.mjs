@@ -123,8 +123,10 @@ try {
   assert.equal(await clients[1].getByTitle('Заявити').count(), 0)
   await panel.getByText(/Далі → Знайомство з шерифом/).click()
   await panel.getByText('Почати день').click()
+  // The Don also has a private night menu. Wait for this client to receive the public phase.
+  await clients[0].locator('.phase').getByText('Обговорення', { exact: true }).waitFor()
   await clients[0].getByTitle('Заявити').click()
-  await clients[0].locator('.claims').getByText('Дон').click()
+  await clients[0].locator('.claims:not([data-private])').getByRole('button', { name: 'Дон', exact: true }).click()
   await panel.locator('.bubble').filter({ hasText: 'Дон' }).waitFor()
   await panel.getByText('Надати слово гравцю №1').click()
   // The day grid can already have two cameras. Wait for the speaker state on each client.
