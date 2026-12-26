@@ -504,41 +504,71 @@ export function Camera({
   p,
   frame,
   final,
+  prepare,
   hold,
 }: {
   p?: Participant
   frame?: CameraStyle
   final?: boolean
+  prepare?: boolean
   hold?: boolean
 }) {
   const ref = useRef<HTMLVideoElement>(null)
   const still = useRef<HTMLCanvasElement>(null)
   const track = hold ? undefined : p?.getTrackPublication(Track.Source.Camera)?.videoTrack
-  // The SFU cuts off eliminated players immediately. Keep only the frame this
-  // viewer was actually watching, before the attachment effect detaches it.
+  // Media revocation may reach OBS before the game socket announces sunrise.
+  // During the recap keep one bounded, local frame of each visible camera.
+  // Discard it on a prolonged dropout, phase change or after the shot.
   useLayoutEffect(() => {
     const video = ref.current
     const canvas = still.current
-    if (
-      !hold ||
-      !video ||
-      !canvas ||
-      !video.hasAttribute('data-playing') ||
-      video.readyState < 2 ||
-      !video.videoWidth
-    )
+    if (!video || !canvas) return
+    const fresh = () => performance.now() - Number(canvas.dataset.ready) < 2500
+    if (hold) {
+      canvas.hidden = !fresh()
       return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
-    try {
-      ctx.drawImage(video, 0, 0)
-      canvas.hidden = false
-    } catch {
-      // The browser can release the stream between the readiness check and drawImage.
     }
-  }, [hold])
+    canvas.hidden = true
+    const ctx = canvas.getContext('2d')
+    if (!prepare || !ctx) return
+    const sample = () => {
+      if (canvas.dataset.ready && !fresh()) {
+        delete canvas.dataset.ready
+        canvas.width = 0
+      }
+      if (
+        !track ||
+        video.hidden ||
+        video.paused ||
+        track.mediaStreamTrack.muted ||
+        track.mediaStreamTrack.readyState !== 'live' ||
+        video.readyState < 2 ||
+        !video.videoWidth ||
+        !video.videoHeight
+      )
+        return
+      const scale = Math.min(1, 960 / Math.max(video.videoWidth, video.videoHeight))
+      const width = Math.round(video.videoWidth * scale)
+      const height = Math.round(video.videoHeight * scale)
+      if (canvas.width !== width || canvas.height !== height) {
+        canvas.width = width
+        canvas.height = height
+      }
+      try {
+        ctx.drawImage(video, 0, 0, width, height)
+        canvas.dataset.ready = String(performance.now())
+      } catch {
+        // The browser can release the stream between the check and drawImage.
+      }
+    }
+    sample()
+    const timer = window.setInterval(sample, 400)
+    video.addEventListener('playing', sample)
+    return () => {
+      clearInterval(timer)
+      video.removeEventListener('playing', sample)
+    }
+  }, [prepare, hold, track])
   useEffect(() => {
     const el = ref.current
     if (!track || !el) return
@@ -591,7 +621,7 @@ export function Camera({
         style={frameStyle(frame)}
         data-local={p?.isLocal || undefined}
       />
-      {hold && (
+      {(prepare || hold) && (
         <canvas ref={still} className="last-frame" aria-hidden="true" hidden style={frameStyle(frame)} />
       )}
     </>

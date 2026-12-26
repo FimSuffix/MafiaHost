@@ -99,6 +99,7 @@ try {
   await Promise.all(
     pages.map(async (page) => {
       await page.locator(video).waitFor()
+      await page.locator('[data-seat="1"] .last-frame[data-ready]').waitFor({ state: 'attached' })
       await page.locator('[data-seat="1"]').evaluate((card) => {
         window.effects = []
         new MutationObserver((records) => {
@@ -118,7 +119,13 @@ try {
       })
     }),
   )
-  await panel.getByText('Розбудити місто', { exact: true }).click()
+  // Force a media cutoff before the game event reaches OBS.
+  const wakeButton = panel.getByText('Розбудити місто', { exact: true })
+  await wakeButton.waitFor()
+  await obs.locator(video).evaluate((el) => {
+    el.srcObject = null
+  })
+  await wakeButton.click()
   await Promise.all(
     pages.map(async (page, i) => {
       await page.waitForFunction(() => window.effects.length >= 2)

@@ -531,6 +531,7 @@ function Tile({
           )}
           {(p.camera || shooting) && (
             <Camera
+              prepare={animate && !host && !out && v.phase === 'WAKE'}
               hold={shooting && !p.camera}
               final={final && !host}
               p={peer}
