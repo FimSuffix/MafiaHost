@@ -8,6 +8,7 @@
     "node": ">=22.16"
   },
   "scripts": {
+    "build:site": "node site/game.mjs && node site/build.mjs",
     "dev": "tsx watch server/index.ts",
     "build": "tsc --noEmit && vite build client && esbuild server/index.ts --bundle --platform=node --packages=external --format=esm --outfile=dist/server.mjs",
     "start": "node dist/server.mjs",

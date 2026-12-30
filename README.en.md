@@ -1,14 +1,14 @@
-![Mafia · a city under a red moon](client/public/assets/themes/noir/city.png)
+[![Mafia · a city under a red moon](site/night.webp)](https://fimsuffix.github.io/MafiaHost/en/)
 
 # Mafia
+
+**[Game website](https://fimsuffix.github.io/MafiaHost/en/) · [Play the camera-free demo](https://fimsuffix.github.io/MafiaHost/demo/?lang=en) · [Watch the trailer](https://fimsuffix.github.io/MafiaHost/media/mafia-demo.mp4)**
 
 [Українська](README.md) · **English**
 
 Host a live game of Mafia with webcams, a moderator panel and a separate OBS scene. Run the game on a computer you control or on a Linux VPS. Guests join in a browser without accounts. The code is available under the [MIT license](LICENSE).
 
 [Download the game](#download-the-game) · [First game](#first-game) · [Host a match](#host-a-match) · [Streaming](#streaming) · [Troubleshooting](#recovery-and-troubleshooting) · [Report an issue](https://github.com/FimSuffix/MafiaHost/issues)
-
-**Support the project** if you would like to. The game is free for everyone. On [Donatello](https://donatello.to/FimSuffix), include your idea in the message field. You can suggest a visual theme from $10 or a new game from $50, including the equivalent in local currency. On [Patreon](https://www.patreon.com/fimsuffix), the monthly tiers cover coffee for the host ($3), a theme suggestion ($10) or a game idea ($50). Fim Suffix reviews suggestions without guaranteeing implementation.
 
 ## Download the game
 
@@ -21,13 +21,27 @@ Host a live game of Mafia with webcams, a moderator panel and a separate OBS sce
 | Mac with Intel processor | [Download for Intel Mac](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-macos-x64.zip) |
 | Linux x64 | [Download for Linux](https://github.com/FimSuffix/MafiaHost/releases/latest/download/MafiaHost-linux.zip) |
 
-**Upgrading from 0.23.2 or earlier.** Older builds may fail to check for updates after the repository move. Download the archive above once and stop the previous server. On Windows and Linux, extract into a new folder and copy your existing `data` folder into it. On macOS, replace the app in Applications.
+[Latest release](https://github.com/FimSuffix/MafiaHost/releases/latest) · [SHA-256 checksums](https://github.com/FimSuffix/MafiaHost/releases/latest/download/SHA256SUMS.txt)
 
-[All releases](https://github.com/FimSuffix/MafiaHost/releases) · [SHA-256 checksums](https://github.com/FimSuffix/MafiaHost/releases/latest/download/SHA256SUMS.txt)
+### Windows quick start
+
+1. Select the ZIP in File Explorer. Choose **Extract all**, pick a folder and wait until extraction completes.
+2. Open the extracted folder and double-click **MafiaHost.exe**. If extensions are hidden, look for the **MafiaHost** application with a red hat.
+3. The app is unsigned. If SmartScreen reports an **unrecognized app**, verify the source and compare the ZIP’s SHA-256 against the release checksums. Only if you trust the verified file, choose **More info → Run anyway** if available. Keep protection enabled. Stop if Windows detects a threat. [Microsoft guidance](https://learn.microsoft.com/en-ie/windows/apps/package-and-deploy/publish-first-app#step-6-handle-smartscreen-for-new-apps).
+
+| 1. Extract | 2. Launch | 3. Optional SmartScreen prompt (diagram) |
+|:---:|:---:|:---:|
+| [![Selected ZIP in File Explorer](docs/windows-zip.png)](docs/windows-zip.png) | [![MafiaHost application](docs/windows-launch.png)](docs/windows-launch.png) | [![SmartScreen diagram for a verified file](docs/smartscreen.svg)](docs/smartscreen.svg) |
+
+Keep the app running. The setup wizard opens in your browser. Continue to [First game](#first-game) or read the [platform notes](#platform-notes).
+
+## Support the project
+
+The game is free for everyone. Contributions are optional. On [Donatello](https://donatello.to/FimSuffix), include your idea in the message field. You can suggest a visual theme from $10 or a new game from $50, including the equivalent in local currency. On [Patreon](https://www.patreon.com/fimsuffix), the monthly tiers cover coffee for the host ($3), a theme suggestion ($10) or a game idea ($50). Fim Suffix reviews suggestions without guaranteeing implementation.
 
 ## Try the game without a camera
 
-Open **Game demo** from the **System** step in the setup wizard. If you have already chosen your settings, click **Back**. The demo uses your selected theme, card layout and seat count. The demo runs in its own tab without creating a room, connecting to a match or asking for a camera or microphone.
+[Open the browser demo](https://fimsuffix.github.io/MafiaHost/demo/?lang=en) or choose **Game demo** from the **System** step in the setup wizard. If you have already chosen your settings, click **Back**. The demo uses your selected theme, card layout and seat count. The demo runs in its own tab without creating a room, connecting to a match or asking for a camera or microphone.
 
 - Use the top bar to switch themes or card layouts without losing your turn. Choose **16:9**, **4:3** or **Auto** to fill the available space. Pick **4–15 seats** to restart the current chapter at another table size. The demo chooses a sample role mix so you can explore all chapters.
 - In the demo lobby, use the host’s lineup controls to add a simulated player. Right-click a card and choose **Remove seat** to remove one.
@@ -35,9 +49,9 @@ Open **Game demo** from the **System** step in the setup wizard. If you have alr
 - Choose one of 16 chapters, from the lobby through the MVP vote. Try nominating someone, investigating a player at night or voting.
 - Use **Next** to let the demo make a move, **Autoplay** for a guided game or the back arrow to undo a step. Selecting a chapter resets the table to that example.
 
-[![Mafia gameplay preview](docs/mafia-demo.gif)](https://raw.githubusercontent.com/FimSuffix/MafiaHost/main/docs/mafia-demo.mp4)
+[![Mafia gameplay preview](docs/mafia-demo.gif)](https://fimsuffix.github.io/MafiaHost/media/mafia-demo.mp4)
 
-[Watch the short silent trailer (MP4)](https://raw.githubusercontent.com/FimSuffix/MafiaHost/main/docs/mafia-demo.mp4)
+[Watch the trailer with music (30 s, MP4)](https://fimsuffix.github.io/MafiaHost/media/mafia-demo.mp4) · Trailer music by John Bartmann, *Jazzy Detective* (CC0).
 
 | Host reviewing night actions | Player making a speech |
 |:---:|:---:|
@@ -60,7 +74,7 @@ For OBS, add `?lang=en` or `?lang=uk` **before** the private `#…` part of the 
 
 ### Platform notes
 
-- **Windows.** Extract to a writable directory such as `C:\MafiaHost`. The app is unsigned. If SmartScreen warns that it is unrecognized, verify the archive source and SHA-256. Only if you trust the verified file, use **More info → Run anyway** when available. Leave protection enabled. Stop if malware is reported. [Microsoft guidance](https://learn.microsoft.com/en-ie/windows/apps/package-and-deploy/publish-first-app)
+- **Windows.** See the illustrated [Windows quick start](#windows-quick-start).
 - **Mac.** Check **Apple menu → About This Mac** for the correct chip. The build targets macOS 13 or later. Extract in Finder, move MafiaHost.app to Applications and open it. The app has an ad hoc signature and no Apple notarization. For a verified download, the first launch may require **System Settings → Privacy & Security → Open Anyway**. The hat icon reopens the panel. In Finder use **Go → Go to Folder** to open `~/Library/Application Support/MafiaHost/` for settings, games and `launcher.log`.
 - **Linux.** Extract to a writable directory. Restore executable permissions if your archive tool removed them. The portable app includes LiveKit, cloudflared and the game server.
 - If the wizard does not open, check `data/launcher.log` or the Mac log for the local address. The default is [127.0.0.1:3000/setup](http://127.0.0.1:3000/setup). For local testing without a tunnel, start with `LOCAL_ONLY=1`.
@@ -186,6 +200,16 @@ Actual resolution depends on hardware and bandwidth. Sending 1080p increases CPU
 
 ### Themes and sound
 
+[Browse all seven themes](https://fimsuffix.github.io/MafiaHost/en/#themes) or click a screenshot to try that theme in the demo.
+
+| Mafia | Nightclub | Midnight |
+|:---:|:---:|:---:|
+| [![Mafia](docs/themes/noir.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=noir) | [![Nightclub](docs/themes/club.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=club) | [![Midnight](docs/themes/midnight.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=midnight) |
+
+| Halloween | Art Deco | New Year |
+|:---:|:---:|:---:|
+| [![Halloween](docs/themes/halloween.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=halloween) | [![Art Deco](docs/themes/deco.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=deco) | [![New Year](docs/themes/newyear.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=newyear) |
+
 **Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. All seven themes have their own illustrated casts and full panoramic 16:9 cards. Original and Studio keep their original 4:3 framing. New Year adds snowfall behind the table and twinkling lights in the header. The decorations stay still with enhanced animations off. The [studio portraits](client/public/assets/themes/lebiga/roles.png) are inspired by guests from several streams. Roles are fictional.
 
 Custom assets belong in `client/public/assets` before building, or `client/dist/assets` in an extracted Windows or Linux package. On Mac include assets before signing. Copy `themes/noir/roles.png` to a new lowercase theme directory. The 4 × 4 sheet has pairs of portraits in order for Civilian, Mafia, Don, Sheriff, Doctor, Serial Killer, Seductress and host.
@@ -267,6 +291,12 @@ By default set `LIVEKIT_URL`, `LIVEKIT_API_KEY` and `LIVEKIT_API_SECRET` for an 
 On Linux x64 build Windows and Linux ZIPs using `python3 infra/package.py` after the npm build. Install Python 3, curl and the Go version in [go.mod](launcher/go.mod). Packaging verifies LiveKit and cloudflared, builds the Bun server and Go launcher and writes archives under `release/`.
 
 On Mac install Xcode command-line tools, Go, Python 3.12 and Node.js. After the npm build use `python3 infra/package.py macos` for the current architecture. [GitHub Actions](.github/workflows/macos.yml) builds both architectures and runs the Mac startup checks.
+
+### Website and demo
+
+After `npm ci`, run `npm run build:site`. Preview with `python3 -m http.server 4247 --directory .tmp/pages --bind 127.0.0.1` and open the [site](http://127.0.0.1:4247/MafiaHost/en/) or [demo](http://127.0.0.1:4247/MafiaHost/demo/?lang=en). The demo uses the game client and simulates the other players in the browser. It runs without a room server or LiveKit.
+
+Run `npx playwright install chromium --only-shell`, then `node tests/site.mjs` for browser checks. Use `node site/capture.mjs` to refresh table screenshots for both guides. On pushes to `main`, [GitHub Actions](.github/workflows/pages.yml) builds, tests and deploys the site to GitHub Pages.
 
 ## Privacy
 

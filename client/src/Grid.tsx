@@ -1,3 +1,4 @@
+import { publicPath } from './publicPath'
 import { tr } from './i18n'
 import { Brass, afterLayout, settleOverlay, useCardFX } from './Noir'
 import { playEffect } from './effects'
@@ -105,7 +106,8 @@ export function Art({ role, seat, v, card = false }: Portrait & { card?: boolean
       className="art"
       data-landscape={(wide && card) || undefined}
       style={{
-        backgroundImage: 'url(/assets/themes/' + pack + (wide ? '/wide.webp)' : '/roles.png)'),
+        backgroundImage:
+          'url(' + publicPath + 'assets/themes/' + pack + (wide ? '/wide.webp)' : '/roles.png)'),
         backgroundSize: (cols * 100) / width + '% ' + (cols * 100) / height + '%',
         backgroundPosition:
           (((n % cols) + (1 - width) / 2) * 100) / (cols - width) +

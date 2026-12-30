@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 670" width="1000" height="670">
+<title>SmartScreen • Схема / Diagram</title>
+<rect width="1000" height="670" fill="#11253e"/>
+<g font-family="Segoe UI,Arial,sans-serif" fill="white">
+<text font-weight="bold" x="60" y="86" font-size="43">SmartScreen</text>
+<text x="940" y="80" text-anchor="end" font-size="29" fill="#add6ff">Схема / Diagram</text>
+<g fill="#075695"><rect x="60" y="145" width="400" height="414" rx="14"/><rect x="540" y="145" width="400" height="414" rx="14"/></g>
+<path d="M472 347h51m-22-22 22 22-22 22" stroke="white" stroke-width="7" fill="none"/>
+<g font-size="34" font-weight="bold">
+<text x="92" y="218">1. Windows</text><text x="92" y="262">protected your PC</text>
+<text x="572" y="218">2. MafiaHost.exe</text></g>
+<g font-size="28"><text x="572" y="266">Unknown publisher</text>
+<text x="92" y="441" text-decoration="underline">More info</text><text x="92" y="498">Докладніше</text>
+<rect x="571" y="396" width="220" height="66" fill="#fff"/><text x="602" y="439" fill="#132339">Run anyway</text><text x="572" y="508">Виконати все одно</text></g>
+<text x="60" y="627" font-size="26" fill="#add6ff">Тільки для перевіреного файлу / Only for a verified file</text>
+</g></svg>

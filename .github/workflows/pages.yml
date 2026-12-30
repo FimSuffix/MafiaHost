@@ -1,0 +1,42 @@
+name: Game website
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build:site
+      - run: npx playwright install --with-deps chromium --only-shell
+      - name: Test the website and demo
+        run: |
+          python3 -m http.server 4247 --directory .tmp/pages --bind 127.0.0.1 > /tmp/pages.log 2>&1 &
+          trap 'kill $!' EXIT
+          node tests/site.mjs
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: .tmp/pages/MafiaHost
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/deploy-pages@v4
+        id: deployment

@@ -1,3 +1,4 @@
+import { publicPath } from './publicPath'
 import { useEffect, useRef, useState } from 'react'
 import { nights, type View } from '../../shared/model'
 
@@ -99,21 +100,21 @@ export function useSound(v: View | undefined, seconds: number, duck: boolean) {
     fx.current = s
     const resume = () => unlock()
     window.addEventListener('pointerdown', resume)
-    fetch('/sounds.json')
+    fetch(publicPath + 'sounds.json')
       .then((r) => r.json())
       .then((names: string[]) => {
         setCustom(
           Object.fromEntries(
             names
               .filter((n) => n.startsWith('music/'))
-              .map((n) => [n.slice(6).split('.')[0], '/assets/' + n]),
+              .map((n) => [n.slice(6).split('.')[0], publicPath + 'assets/' + n]),
           ),
         )
         return Promise.all(
           names
             .filter((n) => n.startsWith('sfx/'))
             .map(async (name) => {
-              const buffer = await (await fetch('/assets/' + name)).arrayBuffer()
+              const buffer = await (await fetch(publicPath + 'assets/' + name)).arrayBuffer()
               files.current[name.split('.')[0]] = await ctx!.decodeAudioData(buffer)
             }),
         )
@@ -154,7 +155,8 @@ export function useSound(v: View | undefined, seconds: number, duck: boolean) {
   const score =
     v?.settings.music &&
     phase &&
-    (customFiles[phase] || '/assets/score/' + (dark ? 'jazzy-detective' : 'mellow-cafe-vibe') + '.mp3')
+    (customFiles[phase] ||
+      publicPath + 'assets/score/' + (dark ? 'jazzy-detective' : 'mellow-cafe-vibe') + '.mp3')
   useEffect(() => {
     if (!phase || phase === 'LOBBY') return
     const name = phase === 'GAME_OVER' ? 'final' : dark ? 'night' : 'day'

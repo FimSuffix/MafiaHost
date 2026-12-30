@@ -1,3 +1,4 @@
+import { publicPath } from './publicPath'
 import { tr } from './i18n'
 import { useState } from 'react'
 import {
@@ -124,7 +125,7 @@ export default function Preview() {
       <Club />
       <header className="bar row between">
         <div className="brand">
-          <img src="/assets/club/signet.svg" alt="" />
+          <img src={publicPath + 'assets/club/signet.svg'} alt="" />
           {tr('Мафія')}
         </div>
         <div className="phase">

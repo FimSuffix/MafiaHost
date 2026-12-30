@@ -1,3 +1,4 @@
+import { publicPath } from './publicPath'
 import { tr } from './i18n'
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { Radio, Sparkles } from 'lucide-react'
@@ -28,7 +29,7 @@ export function ThemePicker({
       </label>
       {theme === 'lebiga' && (
         <div className="studio-preview">
-          <img src="/assets/themes/lebiga/brand.webp" alt="" />
+          <img src={publicPath + 'assets/themes/lebiga/brand.webp'} alt="" />
           <div>
             <strong>{tr('Мафія · Студійний нуар')}</strong>
             <small>
@@ -51,7 +52,7 @@ export function ThemePicker({
           {[0, 1].map((index) => (
             <span
               key={index}
-              style={{ backgroundImage: 'url(/assets/themes/' + theme + '/wide.webp)' }}
+              style={{ backgroundImage: 'url(' + publicPath + 'assets/themes/' + theme + '/wide.webp)' }}
             />
           ))}
         </div>

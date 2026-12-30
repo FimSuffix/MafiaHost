@@ -1,3 +1,4 @@
+import { publicPath, demoSite } from './publicPath'
 import { tr, useLanguage, setLanguage } from './i18n'
 import React, { lazy, Suspense, useEffect } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -8,7 +9,7 @@ import './style.css'
 import './noir.css'
 import { X } from 'lucide-react'
 const Demo = lazy(() => import('./Demo'))
-const demo = new URLSearchParams(location.search).get('demo') === '1'
+const demo = demoSite || new URLSearchParams(location.search).get('demo') === '1'
 const Preview = lazy(() => import('./Preview'))
 const preview = new URLSearchParams(location.search).get('preview') === 'noir'
 const Setup = lazy(() => import('./Setup'))
@@ -29,10 +30,10 @@ export function Language() {
 export function Brand({ theme }: { theme?: string } = {}) {
   const hat =
     theme === 'lebiga'
-      ? '/assets/themes/lebiga/brand.webp'
+      ? publicPath + 'assets/themes/lebiga/brand.webp'
       : theme === 'newyear' || theme === 'halloween'
-        ? '/assets/seasons/' + theme + '-hat.svg'
-        : '/hat.svg'
+        ? publicPath + 'assets/seasons/' + theme + '-hat.svg'
+        : publicPath + 'hat.svg'
   return (
     <div className="brand">
       <img src={hat} alt="" />

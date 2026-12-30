@@ -1,3 +1,4 @@
+import { publicPath, demoSite } from './publicPath'
 import { useEffect, useState } from 'react'
 import {
   ArrowRight,
@@ -29,7 +30,11 @@ import './demo.css'
 
 const query = new URLSearchParams(location.search)
 function initial() {
-  const room = example('day', Number(query.get('seats')))
+  const phase = query.get('chapter')
+  const room = example(
+    demoSite && phase && Object.hasOwn(chapters, phase) ? (phase as Chapter) : 'day',
+    Number(query.get('seats')),
+  )
   const theme = query.get('theme'),
     layout = query.get('layout')
   if (theme && Object.hasOwn(themes, theme)) room.settings.theme = theme
@@ -157,6 +162,7 @@ export default function Demo() {
     return () => clearTimeout(timer)
   }, [room, auto])
   function exit() {
+    if (demoSite) return location.assign(publicPath + (language === 'en' ? 'en/' : ''))
     window.close()
     if (!window.closed) location.assign('/setup?lang=' + language)
   }
