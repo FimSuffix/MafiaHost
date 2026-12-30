@@ -1,0 +1,88 @@
+name: Windows guide captures
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: windows-2025
+    timeout-minutes: 6
+    steps:
+      - name: Inspect the public release in Windows Explorer
+        shell: powershell
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $path = 'C:\MafiaGuide'
+          $zip = "$path\MafiaHost-win.zip"
+          New-Item -ItemType Directory $path,shots | Out-Null
+          $ProgressPreference='SilentlyContinue'
+          Invoke-WebRequest 'https://github.com/FimSuffix/MafiaHost/releases/download/v0.23.4/MafiaHost-win.zip' -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne 'b6e785eb7c42e060c830e6682b96811ace55b219c4d151ab6745855ad98c1bca') { throw 'Checksum mismatch' }
+          Add-Type -AssemblyName System.Drawing, System.Windows.Forms, UIAutomationClient, UIAutomationTypes
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public class Window {
+           [DllImport("user32.dll")] public static extern bool SetProcessDPIAware();
+           [DllImport("user32.dll")] public static extern bool MoveWindow(IntPtr h, int x, int y, int w, int t, bool paint);
+           [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr h);
+           [DllImport("user32.dll")] public static extern bool PrintWindow(IntPtr h, IntPtr hdc, int flags);
+          }
+          '@
+          [Window]::SetProcessDPIAware()
+          function Save-View($name,$hwnd,$width,$height) {
+            $bmp = New-Object System.Drawing.Bitmap($width,$height)
+            $g = [System.Drawing.Graphics]::FromImage($bmp)
+            if ($hwnd) {
+              $dc=$g.GetHdc()
+              [Window]::PrintWindow($hwnd,$dc,2)
+              $g.ReleaseHdc($dc)
+            } else { $g.CopyFromScreen(0,0,0,0,$bmp.Size) }
+            $bmp.Save("$pwd\shots\$name.png",[System.Drawing.Imaging.ImageFormat]::Png)
+            $g.Dispose()
+            $bmp.Dispose()
+          }
+          $shell = New-Object -ComObject Shell.Application
+          $screen=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          Write-Output "Interactive $([Environment]::UserInteractive) screen $screen"
+          function Show-Folder($folder,$selected,$label){
+            Start-Process explorer.exe -ArgumentList $folder
+            for ($i=0;$i -lt 18;$i++) {
+              Start-Sleep -Seconds 1
+              $win = @($shell.Windows() | Where-Object { $_.Document.Folder.Self.Path -eq $folder })[0]
+              if ($win) {break}
+            }
+            if (!$win) { Write-Output 'No Explorer window'; return }
+            $hwnd=[IntPtr]$win.HWND
+            [Window]::MoveWindow($hwnd,0,0,1000,670,$true)
+            [Window]::SetForegroundWindow($hwnd)
+            Start-Sleep 1
+            $win.Document.CurrentViewMode=4
+            $win.Document.SelectItem($win.Document.Folder.ParseName($selected),29)
+            Start-Sleep 2
+            Save-View $label $hwnd 1000 670
+            if ($label -eq 'archive') {
+              [System.Windows.Forms.SendKeys]::SendWait('+{F10}')
+              Start-Sleep 2
+              Save-View 'menu' 0 ([math]::Min(1000,$screen.Width)) ([math]::Min(670,$screen.Height))
+              [System.Windows.Forms.SendKeys]::SendWait('{ESC}')
+            }
+            $win.Quit()
+          }
+          Show-Folder $path 'MafiaHost-win.zip' 'archive'
+          Expand-Archive $zip $path
+          Show-Folder "$path\MafiaHost" 'MafiaHost.exe' 'launch'
+          $env:LOCAL_ONLY='1'
+          $env:NO_BROWSER='1'
+          $info = New-Object System.Diagnostics.ProcessStartInfo
+          $info.FileName = "$path\MafiaHost\MafiaHost.exe"
+          $info.WorkingDirectory = "$path\MafiaHost"
+          $info.UseShellExecute = $true
+          $process = [System.Diagnostics.Process]::Start($info)
+          Start-Sleep 7
+          if ($process -and !$process.HasExited) { Write-Output 'Started on this runner without a SmartScreen prompt' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-guide
+          path: shots
+          retention-days: 1
