@@ -39,8 +39,75 @@ try {
   const theme = nav.getByLabel('Тема', { exact: true })
   const seats = nav.getByLabel('Кількість місць')
   const layout = nav.getByLabel('Картки за загальним столом')
+  assert.equal(await chapter.inputValue(), 'lobby')
   assert.equal(await layout.inputValue(), 'wide')
   assert.equal(await theme.locator('option').count(), 7)
+  await seat.selectOption('-1')
+  await chapter.selectOption('speech')
+  await page.locator('.obs .tile.identity').first().waitFor()
+  await page.evaluate(() => {
+    const matrix = document.querySelector('.matrix')
+    const removed = []
+    const observer = new MutationObserver((records) => {
+      for (const record of records)
+        for (const el of record.removedNodes)
+          if (el.matches?.('.tile,.seat-portrait,.placeholder,.farewell')) removed.push(el.className)
+    })
+    observer.observe(matrix, { childList: true, subtree: true })
+    window.movedCards = () => {
+      observer.disconnect()
+      return matrix.isConnected ? removed : ['grid replaced']
+    }
+  })
+  for (let i = 0; i < 2; i++) await page.locator('.demo-next').click()
+  await page.locator('.tile.speaker[data-seat="2"]').waitFor()
+  assert.deepEqual(await page.evaluate(() => window.movedCards()), [])
+  const gear = nav.locator('.demo-settings')
+  const options = page.locator('.demo-options')
+  await gear.click()
+  await options.getByLabel('Верхній бар OBS').selectOption('small')
+  await options.getByLabel('Роздільна здатність сцени OBS').selectOption('720')
+  const toggles = options.locator('.rule-toggle')
+  for (const i of [0, 1, 3]) await toggles.nth(i).click()
+  await options.locator('.primary').click()
+  await page.locator('[data-resolution="1280x720"] .obs[data-bar=small][data-lite]').waitFor()
+  assert.equal(await page.locator('.obs .tile.identity').count(), 0)
+  for (const width of [900, 390, 320, 1280]) {
+    await page.setViewportSize({ width, height: 800 })
+    assert.ok(
+      await nav.evaluate((bar) =>
+        [...bar.querySelectorAll('label, button')].every((el) => {
+          const r = el.getBoundingClientRect()
+          return (
+            r.left >= 0 &&
+            r.right <= innerWidth &&
+            el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+          )
+        }),
+      ),
+      'Demo controls fit after resizing OBS to ' + width,
+    )
+  }
+  await chapter.selectOption('sheriff')
+  assert.equal(await page.locator('.obs .tile.identity').count(), 0)
+  await seat.selectOption('1')
+  await page.locator('.table[data-lite]').waitFor()
+  await gear.click()
+  for (const i of [0, 1, 3]) await toggles.nth(i).click()
+  await options.locator('.primary').click()
+  await page.locator('.table:not([data-lite])').waitFor()
+  await chapter.selectOption('day')
+  for (const n of [0, 3]) {
+    const card = page.locator('.tile[data-seat="' + n + '"]')
+    await card.click({ button: 'right' })
+    const volume = page.locator('#volume-' + n)
+    await volume.fill('35')
+    await page.keyboard.press('Escape')
+    await card.click({ button: 'right' })
+    assert.equal(await volume.inputValue(), '35')
+    await page.keyboard.press('Escape')
+  }
+  assert.equal(await page.locator('.suspicion').count(), 0)
   await seats.selectOption('12')
   await theme.selectOption('newyear')
   await page.locator('.table[data-theme=newyear] .snowfall').waitFor()
@@ -179,7 +246,7 @@ try {
   await page.getByText('Проголосувати за №3', { exact: true }).click()
   await page.locator('.mvp-winner').waitFor()
   assert.equal(await page.evaluate(() => window.captureAttempts), 0)
-  await page.goto(base + '/setup?demo=1&lang=uk&layout=standard&seats=4&theme=lebiga')
+  await page.goto(base + '/setup?demo=1&lang=uk&layout=standard&seats=4&theme=lebiga&chapter=day')
   const classic = page.locator('.tile[data-seat="1"] .seat-portrait .art')
   await classic.waitFor()
   assert.equal(await layout.inputValue(), 'standard')

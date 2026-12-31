@@ -120,8 +120,9 @@ try {
     for (const [id, val] of Object.entries({ size: '10', layout: 'standard', theme: 'midnight' })) {
       assert.equal(await at('.demo-' + id + ' select').inputValue(), val)
     }
+    assert.equal(await at('.demo-chapter select').inputValue(), 'lobby')
     await at('.demo-next').click()
-    assert.equal(await at('.demo-chapter select').inputValue(), 'speech')
+    assert.equal(await at('.demo-chapter select').inputValue(), 'deal')
     await at('.demo-close').click()
     await at('h1').waitFor()
     assert.equal(await at('html').getAttribute('lang'), lang)

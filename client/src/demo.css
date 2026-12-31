@@ -1,6 +1,8 @@
 .demo {
   height: 100dvh;
   display: grid;
+  /* A zoomed OBS scene still has the previous width during a resize. */
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
   color: #eee5d6;
   background: #100f10;
@@ -181,8 +183,8 @@
 @media (max-width: 880px) {
   .demo-row {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr) 52px 32px;
-    grid-template-areas: 'view chapter chapter seats close' 'theme layout controls controls controls';
+    grid-template-columns: minmax(0, 1fr) 68px minmax(0, 1fr) 52px 32px 32px;
+    grid-template-areas: 'view chapter chapter seats settings close' 'theme layout controls controls controls controls';
   }
   .demo-view {
     grid-area: view;
@@ -203,6 +205,9 @@
     grid-area: controls;
     justify-content: end;
   }
+  .demo-settings {
+    grid-area: settings;
+  }
   .demo-close {
     grid-area: close;
   }
@@ -212,13 +217,13 @@
 }
 @media (max-width: 550px) {
   .demo-row {
-    grid-template-columns: minmax(0, 1.6fr) 62px minmax(54px, 1fr) 46px 32px;
+    grid-template-columns: minmax(0, 1.7fr) 62px minmax(40px, 1fr) 46px 32px 32px;
   }
   .demo-nav :is(.demo-size, .demo-layout) {
     padding-inline: 1px;
   }
 }
-@media (max-width: 550px), (max-height: 540px) {
+@media (max-width: 650px), (max-height: 540px) {
   .demo-tools button span {
     display: none;
   }
@@ -239,4 +244,20 @@
   .demo-nav strong {
     display: none;
   }
+}
+
+.demo-nav :is(.demo-settings, .demo-close) {
+  width: 32px;
+  padding: 0;
+}
+.demo-options .rule-toggle {
+  height: auto;
+  min-height: 40px;
+  text-align: left;
+  white-space: normal;
+}
+.demo-options .rule-toggle[aria-pressed='true'] {
+  border-color: #d1a05e;
+  color: #ffda98;
+  background: #382b20;
 }

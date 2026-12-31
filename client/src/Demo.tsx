@@ -9,6 +9,8 @@ import {
   Play,
   Proportions,
   RotateCcw,
+  Settings,
+  Check,
   UsersRound,
   X,
 } from 'lucide-react'
@@ -26,13 +28,17 @@ import {
 } from './demoGame'
 import { gameText, tr, useLanguage } from './i18n'
 import Table from './Table'
+import { Modal } from './main'
+import { SceneSettings } from './Scene'
+import { rules } from './rules'
+import { useLite } from './Noir'
 import './demo.css'
 
 const query = new URLSearchParams(location.search)
 function initial() {
   const phase = query.get('chapter')
   const room = example(
-    demoSite && phase && Object.hasOwn(chapters, phase) ? (phase as Chapter) : 'day',
+    phase && Object.hasOwn(chapters, phase) ? (phase as Chapter) : 'lobby',
     Number(query.get('seats')),
   )
   const theme = query.get('theme'),
@@ -61,10 +67,25 @@ const help: Record<Chapter, string> = {
   discussion: 'Проголосуйте за MVP або перегляньте підсумки партії.',
 }
 
+function displayOptions({
+  theme,
+  cardLayout,
+  obsHeight,
+  obsBar,
+  effects,
+  spoilers,
+  obsNight,
+  reveal,
+}: Practice['settings']) {
+  return { theme, cardLayout, obsHeight, obsBar, effects, spoilers, obsNight, reveal }
+}
+
 export default function Demo() {
   const language = useLanguage()
   const [room, setRoom] = useState(initial)
   const [seat, watch] = useState(0)
+  const [config, configure] = useState(false)
+  const graphics = useLite(room.settings.effects, 'demo-lite')
   const [generation, restart] = useState(0)
   const [auto, run] = useState(false)
   const [error, warn] = useState('')
@@ -92,8 +113,7 @@ export default function Demo() {
   function jump(to: Chapter, count = room.settings.seats) {
     run(false)
     const next = example(to, count)
-    const { theme, cardLayout, obsHeight, obsBar, effects, spoilers, obsNight } = room.settings
-    Object.assign(next.settings, { theme, cardLayout, obsHeight, obsBar, effects, spoilers, obsNight })
+    Object.assign(next.settings, displayOptions(room.settings))
     setRoom(next)
     if (seat > 0 && !next.game.players.some((p) => p.seat === seat)) watch(0)
     restart((i) => i + 1)
@@ -115,8 +135,7 @@ export default function Demo() {
       remember([...past, room])
     }
     const copy = structuredClone(previous)
-    copy.settings.theme = room.settings.theme
-    copy.settings.cardLayout = room.settings.cardLayout
+    Object.assign(copy.settings, displayOptions(room.settings))
     if (copy.game.timer.end) copy.game.timer.end = Date.now() + 1000 * copy.game.timer.seconds
     setRoom(copy)
   }
@@ -139,8 +158,13 @@ export default function Demo() {
     run(false)
     if (type === 'undo' || type === 'redo') return travel(type === 'undo')
     if (type === 'newGame') return jump('lobby')
-    if ((type === 'theme' || type === 'cardLayout') && typeof extra?.value === 'string') {
-      setRoom({ ...room, settings: { ...room.settings, [type]: extra.value } })
+    if (type === 'effects') return graphics.change(!graphics.simplified)
+    if (type === 'spoilers' || type === 'obsNight' || type === 'reveal') {
+      setRoom((old) => ({ ...old, settings: { ...old.settings, [type]: !old.settings[type] } }))
+      return
+    }
+    if (['theme', 'cardLayout', 'obsBar', 'obsHeight'].includes(type)) {
+      setRoom((old) => ({ ...old, settings: { ...old.settings, [type]: extra?.value } }))
       return
     }
     change((draft) => interact(draft, seat, { type, ...extra }))
@@ -278,6 +302,17 @@ export default function Demo() {
               <ArrowRight />
             </button>
           </div>
+          <button
+            className="demo-settings"
+            title={tr('Налаштування демо')}
+            aria-haspopup="dialog"
+            onClick={() => {
+              run(false)
+              configure(true)
+            }}
+          >
+            <Settings />
+          </button>
           <button className="demo-close" title={tr('Вийти з демо')} onClick={exit}>
             <X />
           </button>
@@ -286,9 +321,45 @@ export default function Demo() {
           {error ? gameText(error) : tr(hint)}
         </p>
       </section>
-      <div className="demo-table" onPointerDown={() => run(false)}>
-        <Table key={generation + ':' + seat} user={view.user} id="demo" demo={{ view, act }} />
+      <div className="demo-table" inert={config} onPointerDown={() => run(false)}>
+        <Table
+          key={generation + ':' + seat}
+          user={view.user}
+          id="demo"
+          demo={{ view, act, graphics, config }}
+        />
       </div>
+      {config && (
+        <Modal title={tr('Налаштування демо')} close={() => configure(false)}>
+          <div className="editor demo-options">
+            <SceneSettings
+              settings={room.settings}
+              obsOnly
+              change={(type, value) => act(type, { value })}
+            />
+            {(['spoilers', 'obsNight', 'reveal', 'effects'] as const).map((key) => {
+              const checked = key === 'effects' ? !graphics.simplified : room.settings[key]
+              return (
+                <button
+                  key={key}
+                  className="rule-toggle"
+                  aria-pressed={checked}
+                  title={tr(rules[key][1])}
+                  disabled={key === 'effects' && graphics.forced}
+                  onClick={() => act(key)}
+                >
+                  {checked && <Check />}
+                  <span>{tr(rules[key][0])}</span>
+                </button>
+              )
+            })}
+            {graphics.prefers && <small>{tr('Зменшення руху увімкнено в системі.')}</small>}
+            <button className="primary" onClick={() => configure(false)}>
+              {tr('Готово')}
+            </button>
+          </div>
+        </Modal>
+      )}
     </main>
   )
 }

@@ -43,6 +43,7 @@ The game is free for everyone. Contributions are optional. On [Donatello](https:
 
 [Open the browser demo](https://fimsuffix.github.io/MafiaHost/demo/?lang=en) or choose **Game demo** from the **System** step in the setup wizard. If you have already chosen your settings, click **Back**. The demo uses your selected theme, card layout and seat count. The demo runs in its own tab without creating a room, connecting to a match or asking for a camera or microphone.
 
+- The demo starts in the lobby. A direct link can take you to a specific chapter, such as [speeches](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=speech). From any seat, use the gear to set the OBS resolution and top bar size, adjust day and night role visibility, or toggle animations.
 - Use the top bar to switch themes or card layouts without losing your turn. Choose **16:9**, **4:3** or **Auto** to fill the available space. Pick **4–15 seats** to restart the current chapter at another table size. The demo chooses a sample role mix so you can explore all chapters.
 - In the demo lobby, use the host’s lineup controls to add a simulated player. Right-click a card and choose **Remove seat** to remove one.
 - Switch between the host, any player and OBS to see the same move from different perspectives.
@@ -204,15 +205,17 @@ Actual resolution depends on hardware and bandwidth. Sending 1080p increases CPU
 
 | Mafia | Nightclub | Midnight |
 |:---:|:---:|:---:|
-| [![Mafia](docs/themes/noir.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=noir) | [![Nightclub](docs/themes/club.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=club) | [![Midnight](docs/themes/midnight.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=midnight) |
+| [![Mafia](docs/themes/noir.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=noir) | [![Nightclub](docs/themes/club.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=club) | [![Midnight](docs/themes/midnight.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=midnight) |
 
 | Halloween | Art Deco | New Year |
 |:---:|:---:|:---:|
-| [![Halloween](docs/themes/halloween.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=halloween) | [![Art Deco](docs/themes/deco.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=deco) | [![New Year](docs/themes/newyear.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=newyear) |
+| [![Halloween](docs/themes/halloween.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=halloween) | [![Art Deco](docs/themes/deco.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=deco) | [![New Year](docs/themes/newyear.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=newyear) |
 
 **Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. All seven themes have their own illustrated casts and full panoramic 16:9 cards. Original and Studio keep their original 4:3 framing. New Year adds snowfall behind the table and twinkling lights in the header. The decorations stay still with enhanced animations off. The [studio portraits](client/public/assets/themes/lebiga/roles.png) are inspired by guests from several streams. Roles are fictional.
 
 Custom assets belong in `client/public/assets` before building, or `client/dist/assets` in an extracted Windows or Linux package. On Mac include assets before signing. Copy `themes/noir/roles.png` to a new lowercase theme directory. The 4 × 4 sheet has pairs of portraits in order for Civilian, Mafia, Don, Sheriff, Doctor, Serial Killer, Seductress and host.
+
+Right-click another player’s card or the host’s card to adjust their voice in your own mix. This uses the same slider as the mixer and leaves everyone else’s audio, including OBS, unchanged.
 
 Music starts off. The host’s music button enables playback for everyone including OBS. The initial volume is 5%. The bundled tracks are John Bartmann’s **Mellow Cafe Vibe** by day and **Jazzy Detective** at night under [CC0](https://creativecommons.org/publicdomain/zero/1.0/). See [credits](THIRD_PARTY.md). Custom licensed tracks use phase IDs such as `music/DAY.ogg` and `music/MAFIA.mp3`. Short effects use `tick`, `foul`, `day`, `night` and `final` under `sfx/` with .ogg or .mp3 extensions. Reload after changing files.
 

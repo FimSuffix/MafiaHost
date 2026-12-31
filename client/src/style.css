@@ -772,13 +772,7 @@ time {
     opacity: 1;
   }
 }
-.tile[data-fade]
-  > :is(
-    video[data-playing]:not([hidden]),
-    .placeholder,
-    .farewell:not([data-departing]),
-    .final-portrait:not(:has(+ video[data-playing]:not([hidden])))
-  ) {
+.tile[data-fade] > video[data-playing]:not([hidden]) {
   animation: seat-fade 0.38s ease-out;
 }
 .tile .placeholder {

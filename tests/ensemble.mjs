@@ -324,7 +324,9 @@ try {
   const measured = await page.evaluate(() => {
     const stage = document.querySelector('.stage').getBoundingClientRect()
     const tiles = [...document.querySelectorAll('.tile')].map((t) => t.getBoundingClientRect())
-    const quarter = (tiles[0].width * tiles[0].height) / (stage.width * stage.height)
+    const speaker = document.querySelector('.tile.speaker').getBoundingClientRect()
+    const neighbor = document.querySelector('.tile:not(.speaker)').getBoundingClientRect()
+    const quarter = (speaker.width * speaker.height) / (stage.width * stage.height)
     const fits = tiles.every(
       (t) => t.top >= stage.top - 1 && t.bottom <= stage.bottom + 1 && t.right <= stage.right + 1,
     )
@@ -336,7 +338,7 @@ try {
       )
     })
     const ratios = tiles.every((t) => Math.abs(t.width / t.height - 4 / 3) < 0.002)
-    const prominent = Math.abs(tiles[0].width - 2 * tiles[1].width) < 25 && quarter < 0.27
+    const prominent = Math.abs(speaker.width - 2 * neighbor.width) < 25 && quarter < 0.27
     return { quarter, fits, clear, ratios, prominent }
   })
   assert.ok(

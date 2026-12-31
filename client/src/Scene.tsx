@@ -64,29 +64,33 @@ export function ThemePicker({
 export function SceneSettings({
   settings: s,
   change,
+  obsOnly = false,
 }: {
   settings: Settings
+  obsOnly?: boolean
   change: (key: 'cardLayout' | 'obsHeight' | 'obsBar', value: string | number) => void
 }) {
   return (
     <div className="scene-settings">
-      <label>
-        {tr('Картки за загальним столом')}
-        <Select
-          aria-label={tr('Картки за загальним столом')}
-          value={s.cardLayout}
-          onChange={(e) => change('cardLayout', e.target.value)}
-        >
-          <option value="wide">{tr('Стандартні · 16:9')}</option>
-          <option value="standard">{tr('Класичні · 4:3')}</option>
-          <option value="auto">{tr('Адаптивні · на весь стіл')}</option>
-        </Select>
-        <small>
-          {tr(
-            'У пульті всі картки рівноправні. У гравців та OBS речник займає до чотирьох місць. Адаптивний режим змінює пропорції, щоб заповнити екран.',
-          )}
-        </small>
-      </label>
+      {!obsOnly && (
+        <label>
+          {tr('Картки за загальним столом')}
+          <Select
+            aria-label={tr('Картки за загальним столом')}
+            value={s.cardLayout}
+            onChange={(e) => change('cardLayout', e.target.value)}
+          >
+            <option value="wide">{tr('Стандартні · 16:9')}</option>
+            <option value="standard">{tr('Класичні · 4:3')}</option>
+            <option value="auto">{tr('Адаптивні · на весь стіл')}</option>
+          </Select>
+          <small>
+            {tr(
+              'У пульті всі картки рівноправні. У гравців та OBS речник займає до чотирьох місць. Адаптивний режим змінює пропорції, щоб заповнити екран.',
+            )}
+          </small>
+        </label>
+      )}
       <div className="row">
         <Radio />
         <strong>{tr('Сцена OBS')}</strong>

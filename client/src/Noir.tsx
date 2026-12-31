@@ -37,12 +37,12 @@ export function useLite(defaultOn = true, key = 'noirLite') {
     return () => media.removeEventListener('change', update)
   }, [])
   const [choice, switchMode] = useState(() => localStorage.getItem(key))
-  const light =
-    new URLSearchParams(location.search).get('lite') === '1' ||
-    (choice === null ? !defaultOn : choice === '1')
+  const forced = prefers || new URLSearchParams(location.search).get('lite') === '1'
+  const light = choice === null ? !defaultOn : choice === '1'
   return {
     prefers,
-    simplified: light || prefers,
+    forced,
+    simplified: light || forced,
     change: (on: boolean | undefined) => {
       const value = on === undefined ? null : on ? '1' : '0'
       switchMode(value)

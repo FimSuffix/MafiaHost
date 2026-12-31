@@ -126,7 +126,10 @@ try {
   // The Don also has a private night menu. Wait for this client to receive the public phase.
   await clients[0].locator('.phase').getByText('Обговорення', { exact: true }).waitFor()
   await clients[0].getByTitle('Заявити').click()
-  await clients[0].locator('.claims:not([data-private])').getByRole('button', { name: 'Дон', exact: true }).click()
+  await clients[0]
+    .locator('.claims:not([data-private])')
+    .getByRole('button', { name: 'Дон', exact: true })
+    .click()
   await panel.locator('.bubble').filter({ hasText: 'Дон' }).waitFor()
   await panel.getByText('Надати слово гравцю №1').click()
   // The day grid can already have two cameras. Wait for the speaker state on each client.
@@ -163,16 +166,54 @@ try {
   assert.ok(await panel.getByText('Підтвердити без виставлення', { exact: true }).isDisabled())
   await clients[0].locator('.stage [data-seat="3"]').click()
   await panel.getByText('Підтвердити виставлення №3').click()
-  for (const c of viewers)
-    await c
-      .locator('.nomination-flash')
-      .getByText(/Виставлено №3/)
-      .waitFor()
+  await Promise.all(
+    viewers.map((c) =>
+      c
+        .locator('.nomination-flash')
+        .getByText(/Виставлено №3/)
+        .waitFor(),
+    ),
+  )
   await panel.locator('.nomination-flash').waitFor({ state: 'hidden' })
   for (const c of viewers) {
     await c.locator('.nomination-flash').waitFor({ state: 'hidden' })
     assert.equal(await c.locator('.announcement').count(), 0)
   }
+  // A speaker change should move the rectangles, never reinsert the players
+  // or restart playback (including the remote video on seat 1).
+  await Promise.all(
+    viewers.map((page) =>
+      page.evaluate(() => {
+        const matrix = document.querySelector('.matrix')
+        const video = matrix.querySelector('[data-seat="1"] video')
+        const source = video.srcObject
+        const changes = []
+        const watch = new MutationObserver((records) => {
+          for (const record of records)
+            for (const node of record.removedNodes)
+              if (node.matches?.('.tile, video, .seat-portrait, .farewell, .placeholder'))
+                changes.push(node.className || node.tagName)
+        })
+        watch.observe(matrix, { childList: true, subtree: true })
+        const onStart = (e) => {
+          if (['seat-fade', 'portrait-in'].includes(e.animationName)) changes.push(e.animationName)
+        }
+        matrix.addEventListener('animationstart', onStart)
+        window.seatChanges = () => {
+          watch.disconnect()
+          matrix.removeEventListener('animationstart', onStart)
+          if (
+            !video.isConnected ||
+            source !== video.srcObject ||
+            video.paused ||
+            !video.hasAttribute('data-playing')
+          )
+            changes.push('stream interrupted')
+          return changes
+        }
+      }),
+    ),
+  )
   await panel.getByText('Надати слово гравцю №2').click()
   await panel.locator('.announcement').getByText('Промова гравця №2').waitFor()
   await clients[1].locator('.options').getByText('4', { exact: true }).click()
@@ -197,6 +238,12 @@ try {
   await clients[2].locator('.phase').getByText('Самозахист').waitFor()
   assert.ok(await clients[2].getByTitle('Мікрофон').isEnabled())
   await panel.getByRole('button', { name: 'Самозахист гравця №4' }).click()
+  await Promise.all(
+    viewers.map(async (page) => {
+      await page.locator('.tile.speaker[data-seat="4"]').waitFor()
+      assert.deepEqual(await page.evaluate(() => window.seatChanges()), [])
+    }),
+  )
   await panel.getByText('Перейти до рішення').click()
   await panel.getByText(/Почати голосування ·/).click()
   await panel.locator('.phase').getByText('Голосування').waitFor()

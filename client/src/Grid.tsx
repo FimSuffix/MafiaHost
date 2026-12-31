@@ -505,6 +505,19 @@ function Tile({
   const animate = !lite && v.settings.effects
   const { tile, shooting, departing } = useDeparture(p, v, animate && !final && v.phase !== 'LOBBY')
   const showExit = out && !live && !final && !shooting
+  const surface = showExit ? p.status : !p.visible && !shooting ? 'sleep' : final ? 'final' : 'awake'
+  const previousSurface = useRef(surface)
+  useLayoutEffect(() => {
+    const changed = previousSurface.current !== surface
+    previousSurface.current = surface
+    if (!changed || !animate || departing) return
+    const layer = tile.current?.querySelector<HTMLElement>(
+      ':scope > :is(.seat-portrait, .placeholder, .farewell, .seduced-partner)',
+    )
+    // Fade to the theme's opacity. A hidden camera-off icon must stay hidden.
+    const fade = layer?.animate([{ opacity: 0 }, {}], { duration: 380, easing: 'ease-out' })
+    return () => fade?.cancel()
+  }, [surface, animate, departing, tile])
   const reveal = obs && onAirRoles(v.phase, v.settings) && p.role
   const frameRole = known ?? p.role ?? (notes && mark && mark in roles ? (mark as Role) : undefined)
   const selectable = pick || (nominate && !nominationTaken(v, p.seat)) || tieBreak
@@ -547,7 +560,7 @@ function Tile({
         v.user === 'host' && !host ? 'editable' : '',
       ].join(' ')}
       onContextMenu={(e) => {
-        if (director && !host) {
+        if ((director && !host) || (v.user === 'play' && p.seat !== v.me)) {
           e.preventDefault()
           edit()
         }
@@ -820,14 +833,14 @@ type Slot = Person | { seat: number; empty: true }
 function Matrix({
   people,
   render,
-  spotlight = false,
+  spotlight = -1,
   phase,
   layoutMode = 'standard',
   animate = false,
 }: {
   people: Slot[]
   render: (p: Slot) => ReactNode
-  spotlight?: boolean
+  spotlight?: number
   phase?: string
   layoutMode?: View['settings']['cardLayout']
   animate?: boolean
@@ -848,12 +861,15 @@ function Matrix({
         height,
         gap,
         layoutMode !== 'auto',
-        spotlight,
+        spotlight >= 0,
         layoutMode === 'auto' ? 4 / 3 : cardAspect(layoutMode),
       )
       const old = tiles.map((el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight])
       tiles.forEach((el, i) => {
-        const { left, top, width: w, height: h } = layout[i]
+        // Move the speaker to slot zero visually. Moving a keyed DOM node
+        // instead restarts CSS animations and can interrupt a playing video.
+        const slot = i === spotlight ? 0 : i < spotlight ? i + 1 : i
+        const { left, top, width: w, height: h } = layout[slot]
         const [x, y, pw, ph] = old[i]
         const moved =
           Math.abs(left - x) > 1 || Math.abs(top - y) > 1 || Math.abs(pw - w) > 1 || Math.abs(ph - h) > 1
@@ -945,12 +961,6 @@ export function Grid({
       }
     })(),
   )
-  const focus =
-    v.phase === 'DEFENSE' || v.phase === 'SPEECH' || v.phase === 'FAREWELL'
-      ? [v.speaker]
-      : v.phase === 'DUEL'
-        ? v.duel.slice(0, 3)
-        : []
   const markRole = (r: Mark) => {
     if (!selected || knownRole(v, selected)) return
     const obj = { ...notes, [id]: notes[id] === r ? undefined : r }
@@ -979,9 +989,7 @@ export function Grid({
           )}
         </div>
       )
-    const edit = () => {
-      if (v.user === 'host' && p.seat) choose(p.seat)
-    }
+    const edit = () => choose(p.seat)
     return (
       <Tile
         key={p.seat}
@@ -1003,9 +1011,12 @@ export function Grid({
           v.players.find((p) => !p.seat)!,
         ]
       : v.players
-  const others = people.filter((p) => !focus.includes(p.seat))
-  const packed = v.user !== 'host' && focus.length === 1 && others.length + 1 === people.length
-  const ordered = packed ? [people.find((p) => p.seat === focus[0])!, ...others] : people
+  const focus = ['DEFENSE', 'SPEECH', 'FAREWELL'].includes(v.phase)
+    ? v.speaker
+    : v.phase === 'DUEL' && v.duel.length === 1
+      ? v.duel[0]
+      : 0
+  const spotlight = v.user !== 'host' && focus ? people.findIndex((p) => p.seat === focus) : -1
   if (v.user === 'broadcast' && v.settings.obsNight && v.meeting && v.actors.length)
     return <Introduction key={v.phase} v={v} tile={tile} />
   return (
@@ -1027,12 +1038,16 @@ export function Grid({
       {markAt > 0 && selected && !knownRole(v, selected) && canAnnotate(v) && (
         <MarkPicker v={v} seat={markAt} mark={notes[id]} save={markRole} close={() => openMark(0)} />
       )}
-      <div ref={stage} {...gestures} className={'stage table-grid' + (packed ? ' focus packed' : '')}>
+      <div
+        ref={stage}
+        {...gestures}
+        className={'stage table-grid' + (spotlight >= 0 ? ' focus packed' : '')}
+      >
         <Matrix
-          people={ordered}
+          people={people}
           phase={v.phase}
           render={tile}
-          spotlight={packed}
+          spotlight={spotlight}
           layoutMode={v.settings.cardLayout}
           animate={effects}
         />

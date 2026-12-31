@@ -738,7 +738,7 @@ export default function Table({
 }: {
   id: string
   user: User
-  demo?: { view: View; act: Act }
+  demo?: { view: View; act: Act; graphics: ReturnType<typeof useLite>; config: boolean }
 }) {
   const host = user === 'host',
     obs = user === 'broadcast',
@@ -762,7 +762,8 @@ export default function Table({
     [error, warn] = useState(''),
     [lost, status] = useState(false)
   const snapshot = demo?.view ?? liveView
-  const graphics = useLite(snapshot?.settings.effects, demo ? 'demo-lite' : 'mafia-lite-' + user)
+  const personal = useLite(snapshot?.settings.effects, 'mafia-lite-' + user)
+  const graphics = demo?.graphics ?? personal
   const animate = !graphics.simplified
   const v = useMemo(
     () =>
@@ -1244,7 +1245,7 @@ export default function Table({
     })
   }
   useEffect(() => {
-    if (demo && obs) return
+    if (demo && (obs || demo.config)) return
     if (obs) {
       const toggle = (e: KeyboardEvent) => {
         if (e.code === 'KeyM') mixer((x) => !x)
@@ -1291,7 +1292,7 @@ export default function Table({
     }
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
-  }, [v, who, dialog])
+  }, [v, who, dialog, demo?.config])
   useEffect(() => {
     if (!error || !v?.id) return
     const t = setTimeout(() => warn(''), 4500)
@@ -1385,7 +1386,9 @@ export default function Table({
     (v.reminder || (!!v.timer.end && seconds === 0))
   const sole = v.phase === 'EXCLUSION' && v.players.find((p) => p.seat === v.nominees[0])
   const sender = me?.seat === v.streamer && me && !alive(me) && me.status !== 'ELIMINATED_DISCONNECT'
-  const current = v.players.find((p) => p.seat === seat)
+  const current = v.players.find((p) =>
+    dialog === 'listen' ? (p.mediaSeat ?? p.seat) === seat : p.seat === seat,
+  )
   const time =
     String(Math.floor(seconds / 60)).padStart(2, '0') + ':' + String(seconds % 60).padStart(2, '0')
   const round =
@@ -1407,31 +1410,28 @@ export default function Table({
   const activePlayers = v.players.filter((p) => p.seat && (discussion || alive(p)))
   const myMic = !!inputs.audio.track && !!v.publishing?.mic && devices.mic
   const myCam = !!inputs.video.track
+  const channel = (p: View['players'][number]) => {
+    const n = mediaSeat(v, p.seat)
+    return (
+      <div className="row" key={n}>
+        <label htmlFor={'volume-' + n}>
+          {p.seat === v.me ? tr('Мій мікрофон') : p.seat ? '№' + p.seat + ' · ' + p.name : tr('Ведучий')}
+        </label>
+        <input
+          id={'volume-' + n}
+          type="range"
+          {...percentTrack(volumes[n] ?? 100, 0, p.seat === v.me ? 150 : 100, 100)}
+          onChange={(e) => setVolumes((old) => ({ ...old, [n]: +e.target.value }))}
+        />
+        <button onClick={() => setVolumes((old) => ({ ...old, [n]: (old[n] ?? 100) ? 0 : 100 }))}>
+          {volumes[n] ?? 100}%
+        </button>
+      </div>
+    )
+  }
   const sound = (
     <div className="sound-mixer">
-      {v.players.map((p) => {
-        const n = mediaSeat(v, p.seat)
-        return (
-          <div className="row" key={n}>
-            <label htmlFor={'volume-' + n}>
-              {p.seat === v.me
-                ? tr('Мій мікрофон')
-                : p.seat
-                  ? '№' + p.seat + ' · ' + p.name
-                  : tr('Ведучий')}
-            </label>
-            <input
-              id={'volume-' + n}
-              type="range"
-              {...percentTrack(volumes[n] ?? 100, 0, p.seat === v.me ? 150 : 100, 100)}
-              onChange={(e) => setVolumes((old) => ({ ...old, [n]: +e.target.value }))}
-            />
-            <button onClick={() => setVolumes((old) => ({ ...old, [n]: (old[n] ?? 100) ? 0 : 100 }))}>
-              {volumes[n] ?? 100}%
-            </button>
-          </div>
-        )
-      })}
+      {v.players.map(channel)}
       {(['sfx', 'music'] as const).map((k) => (
         <div key={k} className="row">
           <label htmlFor={'volume-' + k}>{k === 'sfx' ? tr('Ефекти') : tr('Музика')}</label>
@@ -1671,8 +1671,8 @@ export default function Table({
           {...{ v, room, bubbles, act, who }}
           toggle={(type, seat, value) => act(type, { seat, value })}
           choose={(n) => {
-            choose(n)
-            show('edit')
+            choose(host ? n : mediaSeat(v, n))
+            show(host ? 'edit' : 'listen')
           }}
         />
       )}
@@ -2115,30 +2115,41 @@ export default function Table({
           <Modal
             close={() => show('')}
             title={
-              dialog === 'log'
-                ? tr('Лог гри')
-                : dialog === 'composition'
-                  ? tr('Місця та ролі')
-                  : dialog === 'newGame'
-                    ? tr('Почати нову гру?')
-                    : dialog === 'ballots'
-                      ? tr('Голосування за днями')
-                      : dialog === 'notes'
-                        ? tr('Нотатник')
-                        : dialog === 'guide'
-                          ? tr('Довідник ролей')
-                          : dialog === 'restore'
-                            ? tr('Відновлення партії')
-                            : dialog === 'edit'
-                              ? '№' + seat + ' · ' + (current?.name || '')
-                              : dialog === 'help'
-                                ? tr('Підказки')
-                                : dialog === 'role'
-                                  ? tr('Ваша роль')
-                                  : tr('Налаштування')
+              dialog === 'listen'
+                ? tr('Гучність для мене')
+                : dialog === 'log'
+                  ? tr('Лог гри')
+                  : dialog === 'composition'
+                    ? tr('Місця та ролі')
+                    : dialog === 'newGame'
+                      ? tr('Почати нову гру?')
+                      : dialog === 'ballots'
+                        ? tr('Голосування за днями')
+                        : dialog === 'notes'
+                          ? tr('Нотатник')
+                          : dialog === 'guide'
+                            ? tr('Довідник ролей')
+                            : dialog === 'restore'
+                              ? tr('Відновлення партії')
+                              : dialog === 'edit'
+                                ? '№' + seat + ' · ' + (current?.name || '')
+                                : dialog === 'help'
+                                  ? tr('Підказки')
+                                  : dialog === 'role'
+                                    ? tr('Ваша роль')
+                                    : tr('Налаштування')
             }
           >
-            {dialog === 'log' && host ? (
+            {dialog === 'listen' && user === 'play' ? (
+              current && current.seat !== v.me ? (
+                <>
+                  <div className="sound-mixer">{channel(current)}</div>
+                  <small>{tr('Зміни чутні лише вам.')}</small>
+                </>
+              ) : (
+                <p>{tr('Гравець залишив стіл.')}</p>
+              )
+            ) : dialog === 'log' && host ? (
               <div className="game-log" data-private>
                 <small>{tr('Тільки для ведучого · останні події зверху')}</small>
                 {!v.log.length && <p>{tr('У цій партії ще не було ходів.')}</p>}
@@ -2313,7 +2324,7 @@ export default function Table({
                   <input
                     type="checkbox"
                     checked={!graphics.simplified}
-                    disabled={!!graphics.prefers}
+                    disabled={graphics.forced}
                     onChange={(e) => graphics.change(!e.target.checked)}
                   />
                   <span>
@@ -2387,7 +2398,10 @@ export default function Table({
                         </button>
                       </>
                     )}{' '}
-                    {(['compat', 'spoilers', 'obsNight', 'effects'] as const).map((k) => (
+                    {(demo
+                      ? (['spoilers', 'obsNight'] as const)
+                      : (['compat', 'spoilers', 'obsNight', 'effects'] as const)
+                    ).map((k) => (
                       <button
                         key={k}
                         className="rule-toggle"

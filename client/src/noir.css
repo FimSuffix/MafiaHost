@@ -823,15 +823,6 @@
   height: auto;
   width: min(410px, 68%);
 }
-.table .tile .sitter .art {
-  animation: portrait-in 0.75s ease-out;
-}
-@keyframes portrait-in {
-  from {
-    opacity: 0;
-    transform: perspective(900px) rotateY(-64deg);
-  }
-}
 .table .tile.vacant small {
   left: 0;
   right: 0;
