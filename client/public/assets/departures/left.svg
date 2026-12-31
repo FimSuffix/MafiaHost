@@ -5,7 +5,10 @@
     <linearGradient id="light" x2="0" y2="1"><stop stop-color="#ffc881"/><stop offset="1" stop-color="#895a41" stop-opacity=".2"/></linearGradient>
     <pattern id="wood" width="44" height="100" patternUnits="userSpaceOnUse"><path d="M0 0v100" stroke="#926c5c" opacity=".24" stroke-width="3"/></pattern>
   </defs>
-  <path fill="url(#wall)" d="M-32 0h784v440H-32z"/>
+  <style>#themed:target { display: none }</style>
+  <g id="themed">
+    <path fill="url(#wall)" d="M-32 0h784v440H-32z"/>
+  </g>
   <path fill="url(#wood)" d="M-32 0h784v338H-32z"/>
   <path fill="#110f17" d="M-32 320h784v120H-32z"/>
   <path fill="#171620" stroke="#956446" stroke-width="6" d="M413 336V34h178v302z"/>

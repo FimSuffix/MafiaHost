@@ -1341,7 +1341,9 @@ test('portrait cells are unique, fixed to roles and private before reveal', () =
   const card = g.players[0].portrait
   act('swapRoles', { seat: 1, target: 2 })
   assert.equal(g.players[1].portrait, card)
-  assert.equal(new Set(Object.values(studioPortraits).flat()).size, 24)
+  assert.equal(new Set(Object.values(studioPortraits).flat()).size, 25)
+  assert.ok(studioPortraits.civil.includes(25))
+  assert.ok(!Object.values(studioPortraits).flat().includes(24))
   assert.ok(studioPortraits.doctor.includes(19))
 })
 
@@ -1387,6 +1389,32 @@ test('night checks can target any dealt seat, but attacks, a block and a heal st
   ] as const)
     assert.deepEqual(project(g, s, user, n, []).nightMarks, [])
 })
+test('civilians cannot tell which of them the escort visited, even from an action error', () => {
+  const { g, s, act } = table()
+  g.meeting = false
+  g.phase = 'ESCORT'
+  act('pick', { target: 6 }, 5)
+  act('confirmTurn')
+  assert.equal(project(g, s, 'play', 5, []).confirmed?.target, 6)
+  for (const phase of ['ESCORT', 'MAFIA', 'DON', 'SHERIFF', 'DOCTOR', 'CHECK', 'WAKE'] as const) {
+    g.phase = phase
+    g.turnDone = phase === 'ESCORT'
+    const view = (target: number) => {
+      g.night.ESCORT = { 5: target }
+      const v = project(g, s, 'play', 6, [])
+      assert.equal(v.blocked, undefined)
+      assert.deepEqual(v.blockedActors, [])
+      assert.deepEqual(v.nightMarks, [])
+      assert.throws(
+        () => act('pick', { target: 1 }, 6),
+        (error: Error) => !error.message.includes('спокусницею'),
+      )
+      return { ...v, serverTime: 0 }
+    }
+    assert.deepEqual(view(6), view(7), phase)
+  }
+})
+
 test('blocked roles retain their phases without actions, including both turns of a solo Don', () => {
   for (const [role, seat] of [
     ['don', 1],

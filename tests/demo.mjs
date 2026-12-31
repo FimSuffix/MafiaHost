@@ -134,6 +134,19 @@ try {
   await chapter.selectOption('day')
   assert.equal(await page.locator('.tile[data-seat]').count(), 12)
   await seats.selectOption('8')
+  await theme.selectOption('lebiga')
+  const guestCard = page.locator('.tile[data-seat="8"] .seat-portrait .art')
+  for (const format of ['standard', 'auto', 'wide']) {
+    await layout.selectOption(format)
+    assert.match(await guestCard.evaluate((el) => el.style.backgroundImage), /lebiga\/andriienko.webp/)
+  }
+  await chapter.selectOption('mafia')
+  // In the eight-seat demo the escort chose civilian 7. The role is private.
+  await seat.selectOption('7')
+  assert.equal(await page.locator('.blocked-seat,.blocked-veil,.seduced-partner').count(), 0)
+  assert.equal(await page.getByText('Спокусниця заблокувала вашу дію цієї ночі.').count(), 0)
+  assert.equal(await guestCard.count(), 0)
+  await seat.selectOption('0')
   await theme.selectOption('noir')
   await chapter.selectOption('wake')
   await page.locator('.demo-next').click()
@@ -143,6 +156,48 @@ try {
   await page
     .locator('.tile[data-impact="loss"] .farewell[data-cause="ELIMINATED_NIGHT"]')
     .waitFor({ timeout: 12000 })
+  await page.locator('.tile [data-departing]').waitFor({ state: 'detached' })
+  // The grid used to replay an old stamp whenever a small card grew past 138px.
+  await page.evaluate(() => {
+    window.replays = []
+    document.querySelector('.matrix').addEventListener('animationstart', (e) => {
+      if (['press', 'depart', 'imprint', 'portrait-in', 'seat-fade'].includes(e.animationName))
+        window.replays.push(e.animationName)
+    })
+  })
+  for (const [width, height] of [
+    [720, 480],
+    [1560, 1080],
+    [1280, 800],
+  ]) {
+    await page.setViewportSize({ width, height })
+    await page.locator('.demo-next').click()
+    await page.evaluate(
+      () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+  }
+  assert.equal(await page.locator('.tile.departed').count(), 2)
+  assert.deepEqual(await page.evaluate(() => window.replays), [])
+  await seat.selectOption('1')
+  const backs = new Set()
+  for (const value of await theme.locator('option').evaluateAll((list) => list.map((o) => o.value))) {
+    await theme.selectOption(value)
+    const back = await page
+      .locator('.tile[data-seat="4"]')
+      .evaluate((e) => getComputedStyle(e).backgroundImage)
+    assert.ok(back.includes('/assets/themes/' + value + '/'))
+    backs.add(back)
+    if (value !== 'noir') {
+      const out = await page
+        .locator('.tile.departed .farewell')
+        .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundImage))
+      assert.ok(out.every((image) => image.includes(value + '/back.webp')))
+      assert.equal(new Set(out).size, 2)
+    }
+  }
+  assert.equal(backs.size, 7)
+  await theme.selectOption('noir')
+  await seat.selectOption('0')
   await chapter.selectOption('speech')
   await page.locator('.tile[data-seat="2"]').click()
   await page.locator('.confirm-choice:enabled').click()

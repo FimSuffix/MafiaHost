@@ -141,11 +141,6 @@
 .demo-nav p.warn {
   color: #ff9587;
 }
-.demo-table .tile:not(.presenter, .departed):has(> .placeholder.lucide-video-off) {
-  background:
-    linear-gradient(#100e143d, #0e101a9c),
-    url('/assets/themes/noir/city.png') center / cover;
-}
 .demo-table .tile > .lucide-video-off.placeholder {
   opacity: 0;
 }

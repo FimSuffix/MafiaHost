@@ -14,11 +14,14 @@
       <circle cx="28" cy="81" r="5" fill="#6c745f"/><circle cx="28" cy="321" r="5" fill="#6c745f"/>
     </pattern>
   </defs>
-  <path fill="url(#sky)" d="M-36 0h712v400H-36z"/>
-  <path fill="url(#bricks)" d="M-36 0H676V301H-36z"/>
-  <path fill="#b8e3cb" opacity=".4" d="M355 0H548L267 400H0Z"/>
-  <path stroke="#0e222a" stroke-width="14" fill="none" d="M-36 302H676M22 253H157V352M495 275V111q0-57 54-57t54 57v164z"/>
-  <path fill="#09141a" d="M0 187h137v58H0zM500 224h96v51h-96z"/>
+  <style>#themed:target { display: none }</style>
+  <g id="themed">
+    <path fill="url(#sky)" d="M-36 0h712v400H-36z"/>
+    <path fill="url(#bricks)" d="M-36 0H676V301H-36z"/>
+    <path fill="#b8e3cb" opacity=".4" d="M355 0H548L267 400H0Z"/>
+    <path stroke="#0e222a" stroke-width="14" fill="none" d="M-36 302H676M22 253H157V352M495 275V111q0-57 54-57t54 57v164z"/>
+    <path fill="#09141a" d="M0 187h137v58H0zM500 224h96v51h-96z"/>
+  </g>
   <path fill="#111d24" d="M-36 65H676V97H-36zM-36 306H676v30H-36z"/>
   <path fill="url(#bars)" d="M-36 0h712v400H-36z"/>
   <rect x="464" y="164" width="67" height="76" fill="#13191b" stroke="#8b8262" stroke-width="4" rx="6"/>

@@ -10,9 +10,10 @@ export const roles = {
   escort: 'Спокусниця',
 }
 export type Role = keyof typeof roles
-// Non-overlapping cells in the 5×5 studio atlas. The last cell is the presenter.
+// Cells 0–23 are guests and 24 is the presenter. Extra portraits keep saved IDs stable.
+export const andriienkoPortrait = 25
 export const studioPortraits: Record<Role, number[]> = {
-  civil: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9],
+  civil: [0, andriienkoPortrait, 1, 2, 3, 4, 5, 6, 7, 8, 9],
   mafia: [10, 11, 12, 13],
   don: [14, 15, 16],
   sheriff: [17, 18],

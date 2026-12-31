@@ -128,7 +128,7 @@ Each night pauses at **The city falls asleep**. Start introductions on the first
 
 | Role | What to do |
 |---|---|
-| Seductress | Act first. Block another player’s actions for this night. Their phases still occur, but the host advances without choosing for them. The same target cannot be blocked on consecutive nights. |
+| Seductress | Act first. Block another player’s actions for this night. Civilians are not told about the visit. Active roles still take their turns, but the host advances without choosing for them. The same target cannot be blocked on consecutive nights. |
 | Mafia | Agree on one target with the Don. Teammates are eligible. Choose **Hold fire** if allowed. Unblocked members can still act. On the Mafia and Don turns, living teammates see a Seductress card in place of a blocked member’s camera, including a blocked Don. Host and OBS camera access stays the same. |
 | Don | Join the team’s choice and investigate a living or eliminated player for the Sheriff on your own turn. |
 | Sheriff | Investigate a living or eliminated player for Mafia membership. A positive result reveals the faction, without identifying the Don. |
@@ -211,7 +211,7 @@ Actual resolution depends on hardware and bandwidth. Sending 1080p increases CPU
 |:---:|:---:|:---:|
 | [![Halloween](docs/themes/halloween.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=halloween) | [![Art Deco](docs/themes/deco.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=deco) | [![New Year](docs/themes/newyear.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=newyear) |
 
-**Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. All seven themes have their own illustrated casts and full panoramic 16:9 cards. Original and Studio keep their original 4:3 framing. New Year adds snowfall behind the table and twinkling lights in the header. The decorations stay still with enhanced animations off. The [studio portraits](client/public/assets/themes/lebiga/roles.png) are inspired by guests from several streams. Roles are fictional.
+**Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. All seven themes have their own card backs, illustrated casts and full panoramic 16:9 cards. Original and Studio keep their original 4:3 framing. New Year adds snowfall behind the table and twinkling lights in the header. The decorations stay still with enhanced animations off. The [studio portraits](client/public/assets/themes/lebiga/roles.png) are inspired by guests from several streams. The set includes 25 player portraits and a host. [Dmytro Andriienko](client/public/assets/themes/lebiga/andriienko.webp) from [CTRL+V](https://contrlve.com.ua/) appears as a Civilian. Roles are fictional.
 
 Custom assets belong in `client/public/assets` before building, or `client/dist/assets` in an extracted Windows or Linux package. On Mac include assets before signing. Copy `themes/noir/roles.png` to a new lowercase theme directory. The 4 × 4 sheet has pairs of portraits in order for Civilian, Mafia, Don, Sheriff, Doctor, Serial Killer, Seductress and host.
 

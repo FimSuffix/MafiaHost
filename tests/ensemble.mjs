@@ -283,6 +283,7 @@ try {
       if (e.animationName === 'depart') {
         window.delay = performance.now() - window.started
         window.exits.push(e.target.closest('[data-seat]').dataset.seat)
+        window.stamp = e.target.dataset.departing
       }
     })
   })
@@ -304,9 +305,8 @@ try {
   assert.deepEqual(await page.evaluate(() => window.exits), ['6'])
   assert.ok(await page.evaluate(() => window.delay >= 3350))
   assert.deepEqual(await page.evaluate(() => window.fx), ['shot', 'loss'])
-  const stamp = page.locator('[data-seat="6"] [data-departing]')
-  assert.match(await stamp.getAttribute('data-departing'), /№6 · Killed at night/)
-  assert.equal(await stamp.evaluate((el) => getComputedStyle(el).animationName), 'depart')
+  assert.match(await page.evaluate(() => window.stamp), /№6 · Killed at night/)
+  assert.equal(await page.locator('[data-seat="6"] [data-departing]').count(), 0)
   assert.equal(await page.locator('.tile.identity,.night-feed,.visits').count(), 0)
   await page.waitForFunction(
     () => window.score?.currentTime > 0 && window.score.src.endsWith('/mellow-cafe-vibe.mp3'),

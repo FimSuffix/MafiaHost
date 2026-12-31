@@ -38,6 +38,7 @@ import {
 import type { Room } from 'livekit-client'
 import {
   alive,
+  andriienkoPortrait,
   inDiscussion,
   passLabel,
   finalStatuses,
@@ -83,6 +84,18 @@ export function Art({ role, seat, v, card = false }: Portrait & { card?: boolean
         studioPortraits[role][seat % studioPortraits[role].length])
       : 24
   const pack = cell < 0 ? 'noir' : theme
+  if (pack === 'lebiga' && cell === andriienkoPortrait)
+    return (
+      <div
+        className="art"
+        data-single=""
+        style={{
+          backgroundImage: 'url(' + publicPath + 'assets/themes/lebiga/andriienko.webp)',
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
+        }}
+      />
+    )
   const cols = pack === 'lebiga' ? 5 : 4
   const n = pack === 'lebiga' ? cell : (role ? Object.keys(roles).indexOf(role) : 7) * 2 + (seat % 2)
   // Keep original 4:3 framing and square reveals for both legacy casts.
@@ -377,7 +390,10 @@ function useDeparture(p: Person, v: View, enabled: boolean) {
   return {
     tile,
     shooting: exit.stage === 'shot',
+    waiting: exit.stage === 'wait',
     departing: exit.stage === 'depart' ? '№' + p.seat + ' · ' + tr(statuses[p.status]) : undefined,
+    // Clear the trigger once, even if a later layout hides and restores the seal.
+    finishDeparture: () => setExit({ status: p.status }),
   }
 }
 
@@ -503,21 +519,25 @@ function Tile({
   const negativeRole =
     negative?.phase === 'DON' ? 'sheriff' : negative?.phase === 'DOCTOR_CHECK' ? 'maniac' : 'mafia'
   const animate = !lite && v.settings.effects
-  const { tile, shooting, departing } = useDeparture(p, v, animate && !final && v.phase !== 'LOBBY')
+  const { tile, shooting, waiting, departing, finishDeparture } = useDeparture(
+    p,
+    v,
+    animate && !final && v.phase !== 'LOBBY',
+  )
   const showExit = out && !live && !final && !shooting
   const surface = showExit ? p.status : !p.visible && !shooting ? 'sleep' : final ? 'final' : 'awake'
   const previousSurface = useRef(surface)
   useLayoutEffect(() => {
     const changed = previousSurface.current !== surface
     previousSurface.current = surface
-    if (!changed || !animate || departing) return
+    if (!changed || !animate || showExit) return
     const layer = tile.current?.querySelector<HTMLElement>(
-      ':scope > :is(.seat-portrait, .placeholder, .farewell, .seduced-partner)',
+      ':scope > :is(.seat-portrait, .placeholder, .seduced-partner)',
     )
     // Fade to the theme's opacity. A hidden camera-off icon must stay hidden.
     const fade = layer?.animate([{ opacity: 0 }, {}], { duration: 380, easing: 'ease-out' })
     return () => fade?.cancel()
-  }, [surface, animate, departing, tile])
+  }, [surface, animate, showExit, tile])
   const reveal = obs && onAirRoles(v.phase, v.settings) && p.role
   const frameRole = known ?? p.role ?? (notes && mark && mark in roles ? (mark as Role) : undefined)
   const selectable = pick || (nominate && !nominationTaken(v, p.seat)) || tieBreak
@@ -537,6 +557,13 @@ function Tile({
       ref={tile}
       data-seat={p.seat}
       data-awaiting-shot={shooting || undefined}
+      onAnimationEnd={
+        departing
+          ? (e) => {
+              if (e.animationName === 'depart') finishDeparture()
+            }
+          : undefined
+      }
       data-fade={animate || undefined}
       data-role={frameRole}
       data-action={!frameRole && !final ? visits[0]?.phase : undefined}
@@ -585,7 +612,13 @@ function Tile({
         />
       )}
       {showExit ? (
-        <div key={p.status} className="farewell" data-cause={p.status} data-departing={departing}>
+        <div
+          key={p.status}
+          className="farewell"
+          data-cause={p.status}
+          data-departing={departing}
+          data-waiting={waiting || undefined}
+        >
           <div className="seal">
             <Icon />
           </div>
@@ -864,16 +897,30 @@ function Matrix({
         spotlight >= 0,
         layoutMode === 'auto' ? 4 / 3 : cardAspect(layoutMode),
       )
-      const old = tiles.map((el) => [el.offsetLeft, el.offsetTop, el.offsetWidth, el.offsetHeight])
+      // Layout coordinates are fractional, especially in the scaled OBS viewport.
+      // If another turn arrives mid-slide, start at the current visual position.
+      const old = tiles.map((el) => {
+        const slide = el.getAnimations().find((a) => a.id === 'seat-shift')
+        const transform = slide && getComputedStyle(el).transform
+        const matrix = transform && transform !== 'none' ? new DOMMatrixReadOnly(transform) : null
+        return {
+          slide,
+          matrix,
+          x: parseFloat(el.style.left),
+          y: parseFloat(el.style.top),
+          pw: parseFloat(el.style.width),
+          ph: parseFloat(el.style.height),
+        }
+      })
       tiles.forEach((el, i) => {
         // Move the speaker to slot zero visually. Moving a keyed DOM node
         // instead restarts CSS animations and can interrupt a playing video.
         const slot = i === spotlight ? 0 : i < spotlight ? i + 1 : i
         const { left, top, width: w, height: h } = layout[slot]
-        const [x, y, pw, ph] = old[i]
+        const { slide, matrix, x, y, pw, ph } = old[i]
         const moved =
           Math.abs(left - x) > 1 || Math.abs(top - y) > 1 || Math.abs(pw - w) > 1 || Math.abs(ph - h) > 1
-        if (moved) cancelSlide(el)
+        if (moved || !animate) slide?.cancel()
         const ready = !!el.style.width
         Object.assign(el.style, {
           left: left + 'px',
@@ -882,21 +929,14 @@ function Matrix({
           height: h + 'px',
         })
         if (ready && moved && transition && animate && pw && ph && el.animate) {
+          const dx = x + (matrix?.e ?? 0) - left
+          const dy = y + (matrix?.f ?? 0) - top
+          const sx = (pw * (matrix?.a ?? 1)) / w
+          const sy = (ph * (matrix?.d ?? 1)) / h
           el.animate(
             [
-              {
-                transform:
-                  'translate(' +
-                  (x - left) +
-                  'px,' +
-                  (y - top) +
-                  'px) scale(' +
-                  pw / w +
-                  ',' +
-                  ph / h +
-                  ')',
-              },
-              { transform: 'none' },
+              { transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})`, transformOrigin: '0 0' },
+              { transform: 'none', transformOrigin: '0 0' },
             ],
             { id: 'seat-shift', duration: 620, easing: 'cubic-bezier(.28,.64,.24,1)' },
           )
@@ -918,9 +958,6 @@ function Matrix({
       {people.map((p) => render(p))}
     </div>
   )
-}
-function cancelSlide(el: HTMLElement) {
-  for (const a of el.getAnimations()) if (a.id === 'seat-shift') a.cancel()
 }
 export function Grid({
   lite = false,

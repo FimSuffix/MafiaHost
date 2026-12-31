@@ -853,8 +853,9 @@ export function applyWithDraw(
   if (['pick', 'accept', 'cancel', 'clear'].includes(a.type)) {
     check(!g.turnDone && (g.phase === 'VOTE' || privateTurn(g, s)))
     if (g.phase === 'VOTE') check(Date.now() < g.timer.end, 'Час голосування минув')
-    check(seat && !blocked(g, seat, g.phase), 'Дію заблоковано спокусницею')
-    check(actors(g).includes(seat))
+    // A player without a turn must get the same error regardless of the escort's target.
+    check(seat && phaseSeats(g).includes(seat))
+    check(!blocked(g, seat, g.phase), 'Дію заблоковано спокусницею')
     const mode = g.phase === 'VOTE' ? s.dayMode : s.nightMode
     const votes = g.phase === 'VOTE' ? g.votes : (g.night[g.phase] ??= {})
     const trace = (kind: NightStep['kind'], target?: number) => {
@@ -1369,6 +1370,8 @@ export function project(g: Game, s: Settings, user: User, me: number, online: nu
     blockedActors,
     blocked:
       (user === 'play' &&
+        viewer?.role &&
+        viewer.role !== 'civil' &&
         (g.phase !== 'ESCORT' || g.turnDone) &&
         (nights.includes(g.phase) || g.phase === 'WAKE') &&
         Object.values(g.night.ESCORT ?? {}).includes(me)) ||

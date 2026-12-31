@@ -3185,7 +3185,7 @@ button.off:hover:enabled {
   max-width: 13cqh;
 }
 .tile [data-departing] {
-  animation: depart 2.25s ease-out both;
+  animation: depart 2.25s ease-out;
 }
 @media (prefers-reduced-motion: no-preference) {
   .farewell[data-departing]::after {
@@ -3229,11 +3229,11 @@ button.off:hover:enabled {
   }
 }
 .tile [data-departing] .seal {
-  animation: imprint 0.78s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+  animation: imprint 0.78s cubic-bezier(0.2, 0.75, 0.2, 1);
 }
 @keyframes depart {
   0% {
-    filter: brightness(1.9) saturate(0.2);
+    filter: brightness(0.92) saturate(0.55);
   }
   30% {
     filter: brightness(0.7);
@@ -3257,7 +3257,10 @@ button.off:hover:enabled {
 }
 @container (max-height:138px) or (max-width:140px) {
   .departed .seal {
-    display: none;
+    /* Removing a seal from layout with display:none restarts its animation
+       when the grid grows. Keep it mounted even on a compact card. */
+    visibility: hidden;
+    position: absolute;
   }
   .departed .farewell strong {
     font-size: clamp(9px, 7.2cqw, 13px);
