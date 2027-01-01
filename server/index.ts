@@ -30,6 +30,7 @@ import {
 } from './config'
 import {
   claims,
+  themes as builtInThemes,
   canWithdraw,
   mediaSeat,
   preset,
@@ -908,7 +909,7 @@ function availableThemes() {
   const dirs = readdirSync(resolve(www, 'assets/themes')).filter(
     (d) => /^[a-z0-9_-]+$/.test(d) && existsSync(resolve(www, 'assets/themes', d, 'roles.png')),
   )
-  return [...new Set(['noir', 'club', ...dirs, 'deco', 'midnight', 'newyear', 'halloween'])]
+  return [...new Set([...Object.keys(builtInThemes), ...dirs])]
 }
 app.get('/api/setup', async (req) => {
   const [live, pub] = await Promise.all([lk.health(), external()])

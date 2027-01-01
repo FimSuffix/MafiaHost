@@ -5,6 +5,7 @@ import { SignalRequest, SignalResponse, VideoQuality } from '@livekit/protocol'
 import {
   fullHD,
   type Settings,
+  canHear,
   canSee,
   cameraAllowed,
   seatForMedia,
@@ -118,10 +119,9 @@ export function media(server: Server, url: string, key: string, secret: string) 
               .filter(
                 ({ owner, t }) =>
                   n !== -2 &&
-                  canSee(g, n, owner) &&
                   (t.type === TrackType.AUDIO
-                    ? talking(g, owner, n === -1)
-                    : cameraAllowed(g, owner, n === -1)),
+                    ? canHear(g, n, owner)
+                    : canSee(g, n, owner) && cameraAllowed(g, owner, n === -1)),
               )
               .map((x) => x.t.sid),
           )

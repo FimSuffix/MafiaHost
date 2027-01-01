@@ -3,8 +3,11 @@ import { LinkBudget } from '../client/src/connection'
 import assert from 'node:assert/strict'
 import { apply, closeVote, exclude, lobby, project, winners } from '../server/game'
 import {
+  studio,
   studioPortraits,
+  roles,
   cameraAllowed,
+  canHear,
   canSee,
   preset,
   phaseLabel,
@@ -68,9 +71,65 @@ test('a complete classic deal is unique per seat and matches the preset', () => 
   }
   assert.equal(g.phase, 'DAY')
 })
+test('only the current night actors and OBS receive the host camera, everyone hears announcements', () => {
+  const { g, s } = table()
+  g.players[6].role = 'maniac'
+  g.players[7].role = 'mafia'
+  g.players[7].status = 'ELIMINATED_VOTE'
+  g.streamer = 8
+  s.obsNight = false
+  function audience(expected: number[]) {
+    for (const n of [-1, 0, 1, 2, 3, 4, 5, 6, 7, 8]) {
+      const host = project(g, s, n === 0 ? 'host' : n === -1 ? 'broadcast' : 'play', n, [0]).players.at(
+        -1,
+      )!
+      const show = n <= 0 || expected.includes(n)
+      const where = g.phase + ' / ' + n
+      assert.equal(host.seat, 0)
+      assert.equal(canSee(g, n, 0), show, where)
+      assert.equal(host.camera, show, where)
+      assert.equal(host.visible, show, where)
+      assert.ok(canHear(g, n, 0) && host.mic, where)
+    }
+  }
+  for (const phase of ['NIGHT_START', 'WAKE'] as const) {
+    g.phase = phase
+    audience([])
+  }
+  for (const [phase, seats] of [
+    ['ESCORT', [5]],
+    ['MAFIA', [1, 2]],
+    ['DON', [1]],
+    ['SHERIFF', [3]],
+    ['DOCTOR', [4]],
+    ['DOCTOR_CHECK', [4]],
+    ['MANIAC', [7]],
+  ] as const) {
+    g.phase = phase
+    g.meeting = true
+    audience([...seats])
+    g.meeting = false
+    audience([...seats])
+    g.night.ESCORT = { 5: seats[0] }
+    if (phase !== 'ESCORT') audience(seats.slice(1))
+    delete g.night.ESCORT
+    g.turnDone = true
+    audience([])
+    if (phase === 'DON' || phase === 'SHERIFF' || phase === 'DOCTOR_CHECK') {
+      g.inspection = { actor: seats[0], phase, target: 6, night: 1, result: '—' }
+      g.phase = 'CHECK'
+      audience([...seats])
+      delete g.inspection
+      audience([])
+    }
+    delete g.turnDone
+  }
+  g.phase = 'DAWN'
+  audience([1, 2, 3, 4, 5, 6, 7, 8])
+})
 test('night subscriptions and per-socket private state do not reveal checks', () => {
   const { g, s, act } = table()
-  assert.ok(canSee(g, 1, 2) && canSee(g, 3, 0) && canSee(g, 0, 3))
+  assert.ok(canSee(g, 1, 2) && !canSee(g, 3, 0) && canSee(g, 0, 3))
   s.obsNight = false
   assert.ok(!canSee(g, 3, 1) && !canSee(g, 2, 3))
   act('pick', { target: 5 }, 1)
@@ -1341,9 +1400,13 @@ test('portrait cells are unique, fixed to roles and private before reveal', () =
   const card = g.players[0].portrait
   act('swapRoles', { seat: 1, target: 2 })
   assert.equal(g.players[1].portrait, card)
-  assert.equal(new Set(Object.values(studioPortraits).flat()).size, 25)
+  // The gallery pairs regular theme cells in the same order as the game.
+  assert.deepEqual(Object.keys(studioPortraits), Object.keys(roles))
+  const portraits = Object.values(studioPortraits).flat()
+  assert.equal(new Set(portraits).size, 25)
+  assert.ok(portraits.every((id) => id >= 0 && id < studio.columns * studio.rows))
   assert.ok(studioPortraits.civil.includes(25))
-  assert.ok(!Object.values(studioPortraits).flat().includes(24))
+  assert.ok(!portraits.includes(studio.host))
   assert.ok(studioPortraits.doctor.includes(19))
 })
 

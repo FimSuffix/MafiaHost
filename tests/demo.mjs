@@ -138,7 +138,11 @@ try {
   const guestCard = page.locator('.tile[data-seat="8"] .seat-portrait .art')
   for (const format of ['standard', 'auto', 'wide']) {
     await layout.selectOption(format)
-    assert.match(await guestCard.evaluate((el) => el.style.backgroundImage), /lebiga\/andriienko.webp/)
+    const sheet = format === 'standard' ? 'roles.webp' : 'wide.webp'
+    assert.ok((await guestCard.evaluate((el) => el.style.backgroundImage)).includes('lebiga/' + sheet))
+    // The additional civilian shares both sheets with the other portraits at cell 25.
+    const pos = await guestCard.evaluate((el) => el.style.backgroundPosition.split(' ').map(parseFloat))
+    assert.ok(Math.abs(pos[0] - 20) < 1 && pos[1] > 99)
   }
   await chapter.selectOption('mafia')
   // In the eight-seat demo the escort chose civilian 7. The role is private.
@@ -191,7 +195,9 @@ try {
       const out = await page
         .locator('.tile.departed .farewell')
         .evaluateAll((els) => els.map((el) => getComputedStyle(el).backgroundImage))
-      assert.ok(out.every((image) => image.includes(value + '/back.webp')))
+      for (const scene of ['vote', 'night'])
+        assert.ok(out.some((image) => image.includes(value + '/' + scene + '.webp')))
+      assert.ok(out.every((image) => !image.includes('back.webp')))
       assert.equal(new Set(out).size, 2)
     }
   }
@@ -305,7 +311,7 @@ try {
   const classic = page.locator('.tile[data-seat="1"] .seat-portrait .art')
   await classic.waitFor()
   assert.equal(await layout.inputValue(), 'standard')
-  assert.match(await classic.evaluate((el) => el.style.backgroundImage), /lebiga\/roles.png/)
+  assert.match(await classic.evaluate((el) => el.style.backgroundImage), /lebiga\/roles.webp/)
   assert.equal(await page.locator('.tile[data-seat]').count(), 5)
   await page.goto(base + '/setup?demo=1&lang=en')
   await page.locator('.demo-nav').getByLabel('Table cards').selectOption('standard')

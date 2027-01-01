@@ -1402,20 +1402,20 @@ time {
   color: #f2d4a0;
   background:
     linear-gradient(#0d0c0b62, #100f1722 45%, #0b0909c9),
-    var(--scene, url('/assets/departures/empty.svg')) center / cover;
+    var(--scene, var(--exit-empty, url('/assets/departures/empty.svg'))) center / cover;
   box-shadow: inset 0 0 40cqmin #080607ad;
 }
 .farewell[data-cause='ELIMINATED_VOTE'] {
-  --scene: url('/assets/departures/vote.svg');
+  --scene: var(--exit-vote, url('/assets/departures/vote.svg'));
 }
 .farewell[data-cause='ELIMINATED_NIGHT'] {
-  --scene: url('/assets/departures/night.svg');
+  --scene: var(--exit-night, url('/assets/departures/night.svg'));
 }
 .farewell[data-cause='ELIMINATED_DISCONNECT'] {
-  --scene: url('/assets/departures/disconnect.svg');
+  --scene: var(--exit-disconnect, url('/assets/departures/disconnect.svg'));
 }
 .farewell[data-cause='ELIMINATED_FOULS'] {
-  --scene: url('/assets/departures/fouls.svg');
+  --scene: var(--exit-fouls, url('/assets/departures/fouls.svg'));
 }
 .farewell:before {
   content: '';
@@ -3527,7 +3527,7 @@ button.off:hover:enabled {
   color: #1b1209;
 }
 .farewell[data-cause='LEFT'] {
-  --scene: url('/assets/departures/left.svg');
+  --scene: var(--exit-left, url('/assets/departures/left.svg'));
 }
 @media (max-width: 500px) {
   .table .bar > div:last-child {

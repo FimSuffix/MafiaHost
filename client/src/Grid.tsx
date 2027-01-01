@@ -38,7 +38,7 @@ import {
 import type { Room } from 'livekit-client'
 import {
   alive,
-  andriienkoPortrait,
+  studio,
   inDiscussion,
   passLabel,
   finalStatuses,
@@ -82,36 +82,25 @@ export function Art({ role, seat, v, card = false }: Portrait & { card?: boolean
       ? (v.players.find((p) => p.seat === seat && p.role === role)?.portrait ??
         v.dealCards?.find((p) => p.seat === seat && p.role === role)?.portrait ??
         studioPortraits[role][seat % studioPortraits[role].length])
-      : 24
+      : studio.host
   const pack = cell < 0 ? 'noir' : theme
-  if (pack === 'lebiga' && cell === andriienkoPortrait)
-    return (
-      <div
-        className="art"
-        data-single=""
-        style={{
-          backgroundImage: 'url(' + publicPath + 'assets/themes/lebiga/andriienko.webp)',
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-        }}
-      />
-    )
-  const cols = pack === 'lebiga' ? 5 : 4
+  const cols = pack === 'lebiga' ? studio.columns : 4
+  const rows = pack === 'lebiga' ? studio.rows : 4
   const n = pack === 'lebiga' ? cell : (role ? Object.keys(roles).indexOf(role) : 7) * 2 + (seat % 2)
   // Keep original 4:3 framing and square reveals for both legacy casts.
   // User-provided packs still use their original square atlas, too.
   const wide =
     Object.hasOwn(themes, pack) &&
     ((pack !== 'noir' && pack !== 'lebiga') || (card && v.settings.cardLayout !== 'standard'))
-  const height = wide
-    ? cols === 5
-      ? 0.974
-      : 0.976
-    : pack === 'lebiga'
-      ? 0.956
-      : pack === 'noir' && (role === 'don' || role === 'escort')
-        ? 0.74
-        : 0.978
+  const height =
+    pack === 'lebiga'
+      ? 0.99
+      : wide
+        ? 0.976
+        : pack === 'noir' && (role === 'don' || role === 'escort')
+          ? 0.74
+          : 0.978
+  const file = wide ? 'wide.webp' : pack === 'lebiga' ? 'roles.webp' : 'roles.png'
   const width = wide && !card ? (height * 9) / 16 : height
   const top = wide || pack === 'lebiga' ? (1 - height) / 2 : 0.01
   return (
@@ -119,13 +108,12 @@ export function Art({ role, seat, v, card = false }: Portrait & { card?: boolean
       className="art"
       data-landscape={(wide && card) || undefined}
       style={{
-        backgroundImage:
-          'url(' + publicPath + 'assets/themes/' + pack + (wide ? '/wide.webp)' : '/roles.png)'),
-        backgroundSize: (cols * 100) / width + '% ' + (cols * 100) / height + '%',
+        backgroundImage: 'url(' + publicPath + 'assets/themes/' + pack + '/' + file + ')',
+        backgroundSize: (cols * 100) / width + '% ' + (rows * 100) / height + '%',
         backgroundPosition:
           (((n % cols) + (1 - width) / 2) * 100) / (cols - width) +
           '% ' +
-          ((Math.floor(n / cols) + top) * 100) / (cols - height) +
+          ((Math.floor(n / cols) + top) * 100) / (rows - height) +
           '%',
       }}
     />

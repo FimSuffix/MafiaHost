@@ -64,7 +64,22 @@ try {
     )
   }
   const host = await open(links.host, 1440, 900)
-  await host.getByRole('button', { name: 'Закрити', exact: true }).click()
+  await host.getByText('Застосувати', { exact: true }).click()
+  // All other seats are socket-only. Track the actual receiver so a hidden
+  // video element alone cannot make the privacy check pass.
+  const hostFeed = async (visible) => {
+    await guest.waitForFunction((visible) => {
+      const video = document.querySelector('.presenter video')
+      const voice = document.querySelector('audio[data-peer="0"]')
+      if (!voice?.srcObject?.active || voice.paused) return false
+      if (!visible)
+        return !video && (window.hostTrack?.muted || window.hostTrack?.readyState === 'ended')
+      if (!video?.videoWidth || video.hidden || video.paused) return false
+      window.hostTrack = video.srcObject?.getVideoTracks()[0]
+      return window.hostTrack?.readyState === 'live' && !window.hostTrack.muted
+    }, visible)
+  }
+  await hostFeed(true)
   const tile = (n) => host.locator('[data-seat="' + n + '"]')
   await host.waitForFunction(() => document.querySelector('[data-seat="1"] video')?.videoWidth > 0)
   await tile(1).hover()
@@ -103,9 +118,15 @@ try {
   await host.getByText(/Перша ніч/).click()
   await host.locator('.phase').getByText('Місто засинає').waitFor()
   assert.equal(await host.locator('.active-turn,.options').count(), 0)
+  await hostFeed(false)
   await host.getByText('Почати знайомство', { exact: true }).click()
+  await hostFeed(true)
   await host.getByText(/Далі → Знайомство з шерифом/).click()
+  await hostFeed(false)
   await host.getByText('Почати нічні ходи').click()
+  // The banner can finish while LiveKit is waiting for a new key frame.
+  await Promise.all([host.locator('.announcement:not([data-settling])').waitFor(), hostFeed(true)])
+  console.log('Private host video during nightfall and alternating introductions, continuous voice OK')
   await host.locator('[data-seat="1"].active-turn').waitFor()
   await host.waitForFunction(() => document.querySelector('[data-seat="1"] video')?.videoWidth > 0)
   assert.ok(await tile(1).evaluate((el) => getComputedStyle(el).cursor === 'pointer'))
@@ -115,8 +136,6 @@ try {
       .evaluateAll((tiles) =>
         tiles.map((t) => [t.offsetTop, t.offsetLeft, t.offsetWidth, t.offsetHeight]),
       )
-  // The previous phase can still be on screen when the socket snapshot arrives.
-  await host.locator('.announcement:not([data-settling])').waitFor()
   const before = await coords()
   await tile(1).click()
   await host.locator('[data-seat="1"].proposed').waitFor()
@@ -156,7 +175,9 @@ try {
   await host.getByText('Перейти до ходу дона').waitFor()
   assert.equal(await guest.locator('.can-pick').count(), 0)
   await host.waitForFunction(() => window.effects.some(([effect]) => effect === 'shot'))
+  await hostFeed(false)
   await host.getByText('Перейти до ходу дона').click()
+  await hostFeed(true)
   await guest.locator('.phase').getByText('Перевірка Дона').waitFor()
   await tile(3).locator('.visits [data-state="confirmed"]').waitFor()
   assert.equal(await tile(1).evaluate((el) => getComputedStyle(el).cursor), 'not-allowed')
@@ -177,7 +198,9 @@ try {
   await guest.waitForTimeout(550)
   await shot(guest, 'inspection-phone')
   await shot(host, 'inspection')
+  await hostFeed(true)
   await host.getByText('Перейти до ходу шерифа').click()
+  await hostFeed(false)
   assert.deepEqual(await host.evaluate(() => window.effects), [
     ['shot', '3'],
     ['don', '2'],

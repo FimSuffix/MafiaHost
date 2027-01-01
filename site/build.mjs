@@ -1,6 +1,7 @@
 // Generate crawlable Ukrainian and English pages, sharing the actual game assets.
 import { mkdirSync, copyFileSync, writeFileSync, cpSync } from 'node:fs'
 import { createElement } from 'react'
+import studio from '../shared/studio.json' with { type: 'json' }
 import { renderToStaticMarkup } from 'react-dom/server'
 import * as icons from 'lucide-react'
 
@@ -44,8 +45,17 @@ const gitIcon =
 const play =
   '<svg aria-hidden="true" width="18" height="20" viewBox="0 0 18 20" fill="currentColor"><path d="M2 2Q2 0 4 1L17 9Q18.5 10 17 11L4 19Q2 20 2 18Z"/></svg>'
 const label = (text) => `<div class="kicker">${text}</div>`
-const art = (n) =>
-  `<span class="portrait" aria-hidden="true"><span style="background-position:${0.4 + (n % 4) * 33.07}% ${0.4 + Math.floor(n / 4) * 33.07}%"></span></span>`
+// Build the library from the same studio IDs as the game, excluding the host.
+// Hidden templates keep the heavier theme sheets out of the initial page load.
+function art(theme, cell) {
+  const { columns, rows } = theme === 'lebiga' ? studio : { columns: 4, rows: 4 }
+  const crop = theme === 'lebiga' ? 0.99 : 0.976
+  const pos = (n, total) => (((n + (1 - crop) / 2) * 100) / (total - crop)).toFixed(4) + '%'
+  const x = pos(cell % columns, columns)
+  const y = pos(Math.floor(cell / columns), rows)
+  const src = base + 'assets/themes/' + theme + '/wide.webp'
+  return `<span class="portrait" data-theme="${theme}" data-cell="${cell}" aria-hidden="true"><span style="background-image:url(${src});background-size:${((100 * columns) / crop).toFixed(2)}% ${((100 * rows) / crop).toFixed(2)}%;background-position:${x} ${y}"></span></span>`
+}
 function render(lang) {
   const en = lang === 'en'
   const t = (ua, eng) => (en ? eng : ua)
@@ -211,7 +221,7 @@ function render(lang) {
         `<a href="${base + localePath(l)}" hreflang="${l}" lang="${l}" ${l === lang ? 'aria-current="page"' : ''}>${l === 'en' ? 'EN' : 'UA'}</a>`,
     )
     .join('<span>/</span>')
-  const draw = t('Витягнути карту', 'Draw a card')
+  const draw = t('Витягнути картку', 'Draw a card')
   const tryDemo = t('Спробувати демо', 'Try the demo')
   const canonical = url + localePath(lang)
   const schema = {
@@ -246,7 +256,7 @@ ${[...languages, 'x-default'].map((l) => `<link rel="alternate" hreflang="${l}" 
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="${url}social.jpg">
 <script type="application/ld+json">${JSON.stringify(schema)}</script>
 <link rel="icon" href="${base}hat.svg"><link rel="preload" as="image" href="${base}night.webp">
-<link rel="stylesheet" href="${base}style.css"><script defer src="${base}main.js"></script></head>
+<link rel="stylesheet" href="${base}style.css?v=gallery"><script defer src="${base}main.js?v=gallery"></script></head>
 <body id="top"><a class="skip" href="#main">${t('До вмісту', 'Skip to content')}</a>
 <header><div class="wrap bar">${logo}
 <nav id="links">${links.map(([id, text]) => `<a href="#${id}">${id === 'support' ? i('Heart', 16) : ''}${text}</a>`).join('')}</nav>
@@ -271,7 +281,18 @@ ${label(t('Гра на соціальну дедукцію', 'A game of social d
 <section id="roles" class="wrap block">
 <div class="headline"><div>${label(t('Секретні досьє', 'Secret dossiers'))}<h2>${t('Ролі за столом', 'Roles at the table')}</h2></div>
 <button class="btn" id="draw">${i('Shuffle')}${draw}</button></div>
-<div class="deck">${roles.map(([n, icon, role, team, description], j) => `<button class="card" data-team="${team}" data-info="${description}">${art(n)}<span class="stamp">${i(icon, 20)}</span><b>${role}</b></button>`).join('')}</div>
+<div class="deck">${roles
+    .map(([n, icon, role, team, description]) => {
+      const roleId = Object.keys(studio.portraits)[Math.floor(n / 2)]
+      const cards = themes.flatMap(([theme]) => {
+        // Regular sheets have consecutive pairs. Begin with the card the visitor opened.
+        const partner = n % 2 ? n - 1 : n + 1
+        const cells = theme === 'lebiga' ? studio.portraits[roleId] : [n, partner]
+        return cells.map((cell) => art(theme, cell))
+      })
+      return `<button class="card" data-role="${roleId}" data-team="${team}" data-info="${description}">${cards[0]}<span class="stamp">${i(icon, 20)}</span><b>${role}</b><template>${cards.join('')}</template></button>`
+    })
+    .join('')}</div>
 </section>
 <section id="rules" class="band"><div class="wrap block">
 ${label(t('Правила гри', 'Rules of play'))}<h2>${t('Від першої ночі до фіналу', 'From first night to final vote')}</h2>
@@ -355,7 +376,13 @@ ${label(t('Безкоштовно · Відкритий код', 'Free · Open s
 <footer><div class="wrap">${logo}<a href="${github}">${gitIcon}GitHub</a><a href="${github}/issues">${t('Повідомити про проблему', 'Report an issue')}</a><a href="${github}/blob/main/LICENSE">MIT</a><a href="#top">${t('Угору', 'Back to top')} ${i('ArrowUp', 17)}</a></div></footer>
 <dialog aria-labelledby="modal-title">
 <button class="close" aria-label="${t('Закрити', 'Close')}">${i('X', 24)}</button><h2 id="modal-title" class="visually-hidden"></h2>
-<div class="bio" hidden><div class="photo"></div><div><small></small><h3></h3><p></p><button class="btn">${i('Shuffle')}${t('Інша карта', 'Draw again')}</button></div></div>
+<div class="bio" hidden><div class="photo"></div>
+<div class="role-info"><div aria-live="polite" aria-atomic="true">
+<small></small><h3></h3><p></p></div>
+<div class="variants" aria-live="polite" aria-atomic="true"><span></span><b></b></div>
+<div class="browse"><button class="btn" id="another-card">${i('GalleryHorizontalEnd', 18)}${t('Інша картка', 'Another card')}</button>
+<button class="btn primary" id="next-role">${t('Наступна роль', 'Next role')}${i('ArrowRight', 18)}</button></div>
+</div></div>
 <img hidden alt=""><video hidden preload="none" controls playsinline data-src="${base}media/mafia-demo.mp4" aria-label="${t('Трейлер гри з музикою без озвучення', 'Game trailer with music and no dialogue')}"></video>
 </dialog></body></html>`
 }

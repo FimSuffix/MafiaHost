@@ -124,6 +124,8 @@ Drag cards to move or swap players. Remove vacant seats with the minus button an
 
 ### Night
 
+Everyone can hear host announcements. During introductions and night turns, only the current participants and OBS receive the host camera. The Don joins the Mafia turn, but the other mobsters cannot see the host during the Don’s check. Only the investigator and OBS see the host during the result. Blocked and eliminated players have no access to the host video at night. The camera stays hidden from players at nightfall and during the recap, then returns at dawn.
+
 Each night pauses at **The city falls asleep**. Start introductions on the first night or advance to the first active role on subsequent nights. The host controls timing. A peaceful first night ends after introductions by default.
 
 | Role | What to do |
@@ -211,7 +213,9 @@ Actual resolution depends on hardware and bandwidth. Sending 1080p increases CPU
 |:---:|:---:|:---:|
 | [![Halloween](docs/themes/halloween.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=halloween) | [![Art Deco](docs/themes/deco.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=deco) | [![New Year](docs/themes/newyear.jpg)](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&chapter=day&theme=newyear) |
 
-**Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. All seven themes have their own card backs, illustrated casts and full panoramic 16:9 cards. Original and Studio keep their original 4:3 framing. New Year adds snowfall behind the table and twinkling lights in the header. The decorations stay still with enhanced animations off. The [studio portraits](client/public/assets/themes/lebiga/roles.png) are inspired by guests from several streams. The set includes 25 player portraits and a host. [Dmytro Andriienko](client/public/assets/themes/lebiga/andriienko.webp) from [CTRL+V](https://contrlve.com.ua/) appears as a Civilian. Roles are fictional.
+Open a role in the [gallery](https://fimsuffix.github.io/MafiaHost/en/#roles) and choose **Another card** to cycle through every portrait for that role across all themes. **Next role** keeps the current theme. Both buttons wrap around. Each theme has distinct illustrations for each reason a player left, with no clues to the identity of a nighttime attacker.
+
+**Mafia · Original** is the default. **Nightclub · Golden noir** is a separate style. Art Deco, Midnight, New Year, Halloween and the unofficial **Lebiha · Studio noir** theme work with the same card effects. All seven themes have their own card backs, illustrated casts and full panoramic 16:9 cards. Original and Studio keep their original 4:3 framing. New Year adds snowfall behind the table and twinkling lights in the header. The decorations stay still with enhanced animations off. The [studio portraits](client/public/assets/themes/lebiga/roles.webp) are inspired by guests from several streams. The set includes 25 player portraits and a host. [Dmytro Andriienko](https://fimsuffix.github.io/MafiaHost/demo/?lang=en&theme=lebiga&chapter=day&seats=8) from [CTRL+V](https://contrlve.com.ua/) appears as a Civilian. Roles are fictional.
 
 Custom assets belong in `client/public/assets` before building, or `client/dist/assets` in an extracted Windows or Linux package. On Mac include assets before signing. Copy `themes/noir/roles.png` to a new lowercase theme directory. The 4 × 4 sheet has pairs of portraits in order for Civilian, Mafia, Don, Sheriff, Doctor, Serial Killer, Seductress and host.
 

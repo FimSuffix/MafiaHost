@@ -233,7 +233,7 @@ try {
           await img.decode()
           return img.src
         })
-      assert.match(atlas, /lebiga\/roles.png/)
+      assert.match(atlas, /lebiga\/roles.webp/)
       await shot(obs, 'obs-dealt')
       await obs.locator('.deal-reveal').waitFor({ state: 'hidden' })
     } else if (phase.startsWith('Знайомство')) {

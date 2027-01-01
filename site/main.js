@@ -65,20 +65,36 @@ for (const button of all('.zoom')) {
   }
 }
 const deck = all('.card')
-let last
-function showRole(card) {
-  last = card
-  one('.photo').replaceChildren(card.querySelector('.portrait').cloneNode(true))
+const themeNames = new Map(all('.themes button').map((el) => [el.dataset.theme, el.textContent.trim()]))
+let currentRole = -1
+let variant = 0
+function showRole(index, cardIndex = 0) {
+  currentRole = index
+  const card = deck[index]
+  const portraits = card.querySelector('template').content.children
+  variant = cardIndex % portraits.length
+  const portrait = portraits[variant]
+  one('.photo').replaceChildren(portrait.cloneNode(true))
+  one('.variants span').textContent = themeNames.get(portrait.dataset.theme)
+  one('.variants b').textContent = variant + 1 + ' / ' + portraits.length
   const name = card.querySelector('b').textContent
   one('.bio small').textContent = card.dataset.team
   one('.bio h3').textContent = name
   one('.bio p').textContent = card.dataset.info
   openModal(bio, name)
 }
-for (const card of deck) card.onclick = () => showRole(card)
-one('#draw').onclick = one('.bio button').onclick = () => {
-  const options = deck.filter((card) => card !== last)
+deck.forEach((card, i) => (card.onclick = () => showRole(i)))
+one('#draw').onclick = () => {
+  const options = deck.map((_, i) => i).filter((i) => i !== currentRole)
   showRole(options[Math.floor(Math.random() * options.length)])
+}
+one('#another-card').onclick = () => showRole(currentRole, variant + 1)
+one('#next-role').onclick = () => {
+  const next = (currentRole + 1) % deck.length
+  const theme = one('.photo .portrait').dataset.theme
+  const nextCards = deck[next].querySelector('template').content.children
+  const firstInTheme = [...nextCards].findIndex((p) => p.dataset.theme === theme)
+  showRole(next, Math.max(0, firstInTheme))
 }
 const steps = all('.chapters button')
 const screens = all('#rules .screens>div')

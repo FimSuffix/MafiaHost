@@ -433,13 +433,6 @@
   height: 100%;
   aspect-ratio: 16/9;
 }
-.seat-portrait .art[data-single] {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  translate: none;
-}
 .seduced-partner {
   pointer-events: none;
   position: absolute;
@@ -1186,6 +1179,12 @@
 }
 .table[data-theme='club'] {
   --card-back: url('/assets/themes/club/back.webp');
+  --exit-vote: url('/assets/themes/club/vote.webp');
+  --exit-night: url('/assets/themes/club/night.webp');
+  --exit-left: url('/assets/themes/club/left.webp');
+  --exit-disconnect: url('/assets/themes/club/disconnect.webp');
+  --exit-fouls: url('/assets/themes/club/fouls.webp');
+  --exit-empty: url('/assets/themes/club/empty.webp');
 }
 .table:not([data-theme='club']) {
   --trim: #777683;
@@ -1194,30 +1193,60 @@
 }
 .table[data-theme='midnight'] {
   --card-back: url('/assets/themes/midnight/back.webp');
+  --exit-vote: url('/assets/themes/midnight/vote.webp');
+  --exit-night: url('/assets/themes/midnight/night.webp');
+  --exit-left: url('/assets/themes/midnight/left.webp');
+  --exit-disconnect: url('/assets/themes/midnight/disconnect.webp');
+  --exit-fouls: url('/assets/themes/midnight/fouls.webp');
+  --exit-empty: url('/assets/themes/midnight/empty.webp');
   --trim: #60d9ec;
   --trim-text: #c3f8ff;
   --felt: #101830;
 }
 .table[data-theme='deco'] {
   --card-back: url('/assets/themes/deco/back.webp');
+  --exit-vote: url('/assets/themes/deco/vote.webp');
+  --exit-night: url('/assets/themes/deco/night.webp');
+  --exit-left: url('/assets/themes/deco/left.webp');
+  --exit-disconnect: url('/assets/themes/deco/disconnect.webp');
+  --exit-fouls: url('/assets/themes/deco/fouls.webp');
+  --exit-empty: url('/assets/themes/deco/empty.webp');
   --trim: #d4ab65;
   --trim-text: #ffe2af;
   --felt: #20201a;
 }
 .table[data-theme='lebiga'] {
   --card-back: url('/assets/themes/lebiga/back.webp');
+  --exit-vote: url('/assets/themes/lebiga/vote.webp');
+  --exit-night: url('/assets/themes/lebiga/night.webp');
+  --exit-left: url('/assets/themes/lebiga/left.webp');
+  --exit-disconnect: url('/assets/themes/lebiga/disconnect.webp');
+  --exit-fouls: url('/assets/themes/lebiga/fouls.webp');
+  --exit-empty: url('/assets/themes/lebiga/empty.webp');
   --trim: #c75848;
   --trim-text: #ffebce;
   --felt: #27191a;
 }
 .table[data-theme='newyear'] {
   --card-back: url('/assets/themes/newyear/back.webp');
+  --exit-vote: url('/assets/themes/newyear/vote.webp');
+  --exit-night: url('/assets/themes/newyear/night.webp');
+  --exit-left: url('/assets/themes/newyear/left.webp');
+  --exit-disconnect: url('/assets/themes/newyear/disconnect.webp');
+  --exit-fouls: url('/assets/themes/newyear/fouls.webp');
+  --exit-empty: url('/assets/themes/newyear/empty.webp');
   --trim: #89d8ca;
   --trim-text: #d4fff3;
   --felt: #0b2424;
 }
 .table[data-theme='halloween'] {
   --card-back: url('/assets/themes/halloween/back.webp');
+  --exit-vote: url('/assets/themes/halloween/vote.webp');
+  --exit-night: url('/assets/themes/halloween/night.webp');
+  --exit-left: url('/assets/themes/halloween/left.webp');
+  --exit-disconnect: url('/assets/themes/halloween/disconnect.webp');
+  --exit-fouls: url('/assets/themes/halloween/fouls.webp');
+  --exit-empty: url('/assets/themes/halloween/empty.webp');
   --trim: #ec9961;
   --trim-text: #ffe0bd;
   --felt: #231634;
@@ -1240,29 +1269,8 @@
 .table .stage .tile button {
   transition-property: background-color, color, border-color, box-shadow;
 }
-/* Keep the original illustrated foreground (bars, cables, etc.) over each
-   theme's own scene. Without a fragment the classic SVG retains its sky. */
 .table:not([data-theme='noir']) .tile .farewell {
-  background:
-    linear-gradient(#09090d94, #08091163 44%, #06060ac4),
-    var(--foreground, url('/assets/departures/empty.svg#themed')) center / cover,
-    var(--card-back) center / cover;
   background-blend-mode: normal;
-}
-.farewell[data-cause='ELIMINATED_VOTE'] {
-  --foreground: url('/assets/departures/vote.svg#themed');
-}
-.farewell[data-cause='ELIMINATED_NIGHT'] {
-  --foreground: url('/assets/departures/night.svg#themed');
-}
-.farewell[data-cause='ELIMINATED_DISCONNECT'] {
-  --foreground: url('/assets/departures/disconnect.svg#themed');
-}
-.farewell[data-cause='ELIMINATED_FOULS'] {
-  --foreground: url('/assets/departures/fouls.svg#themed');
-}
-.farewell[data-cause='LEFT'] {
-  --foreground: url('/assets/departures/left.svg#themed');
 }
 .table:not([data-theme='club']) .stage .tile:not(.active-turn, [data-tilt]) {
   box-shadow: 0 2px 7px #0006;

@@ -1,5 +1,6 @@
 import presets from './presets.json'
-export { presets }
+import studio from './studio.json'
+export { presets, studio }
 export const roles = {
   civil: 'Мирний',
   mafia: 'Мафія',
@@ -10,17 +11,8 @@ export const roles = {
   escort: 'Спокусниця',
 }
 export type Role = keyof typeof roles
-// Cells 0–23 are guests and 24 is the presenter. Extra portraits keep saved IDs stable.
-export const andriienkoPortrait = 25
-export const studioPortraits: Record<Role, number[]> = {
-  civil: [0, andriienkoPortrait, 1, 2, 3, 4, 5, 6, 7, 8, 9],
-  mafia: [10, 11, 12, 13],
-  don: [14, 15, 16],
-  sheriff: [17, 18],
-  doctor: [19, 20],
-  maniac: [21],
-  escort: [22, 23],
-}
+// Studio IDs are part of saved games. New guests append after the host.
+export const studioPortraits: Record<Role, number[]> = studio.portraits
 export const phases = {
   LOBBY: 'Лобі',
   DEAL: 'Роздача ролей',
@@ -538,8 +530,46 @@ export function mobPartners(g: Game, viewer: number, seat: number) {
     [seat, viewer].every((n) => g.players.some((p) => p.seat === n && alive(p) && isMob(p.role)))
   )
 }
+export function blocked(g: Game, seat: number, phase: Phase) {
+  return (
+    !g.meeting &&
+    phase !== 'ESCORT' &&
+    nightTurns.includes(phase) &&
+    Object.values(g.night.ESCORT ?? {}).includes(seat)
+  )
+}
+// The escort removes the right to act, never the role's place in the night.
+export function phaseSeats(g: Game, phase = g.phase) {
+  return g.players
+    .filter(
+      (p) =>
+        alive(p) &&
+        (phase === 'VOTE' ||
+          (phase === 'MAFIA' && isMob(p.role)) ||
+          // Keep the check after an elimination so the phase order cannot reveal the maniac.
+          (phase === 'DOCTOR_CHECK' &&
+            p.role === 'doctor' &&
+            g.players.some((x) => x.role === 'maniac')) ||
+          (nights.includes(phase) && p.role?.toUpperCase() === phase)),
+    )
+    .map((p) => p.seat)
+}
+
+// Keep announcements audible while the host signs to the current role.
+// Run the same checks for the projected view and for actual SFU subscriptions.
+export function canHear(g: Game, viewer: number, seat: number) {
+  return talking(g, seat, viewer === -1) && (seat === 0 || canSee(g, viewer, seat))
+}
 export function canSee(g: Game, viewer: number, seat: number) {
-  if (seat === 0) return true
+  if (seat === 0) {
+    if (viewer === 0 || viewer === -1) return true
+    if (viewer < 0) return false
+    if (!nights.includes(g.phase) && g.phase !== 'WAKE') return true
+    const phase = g.phase === 'CHECK' ? g.inspection?.phase : g.phase
+    if (!phase || !nightTurns.includes(phase)) return false
+    if (g.phase === 'CHECK' ? viewer !== g.inspection?.actor : g.turnDone) return false
+    return phaseSeats(g, phase).includes(viewer) && !blocked(g, viewer, phase)
+  }
   const p = g.players.find((x) => x.seat === seat)
   if (!p) return false
   if (inDiscussion(g) || (viewer === -1 && g.streamer === seat)) return true

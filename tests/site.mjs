@@ -71,15 +71,79 @@ try {
     )
     await at('#draw').click()
     const role = await at('.bio h3').innerText()
-    await at('.bio button').click()
+    await at('#another-card').click()
+    assert.equal(await at('.bio h3').innerText(), role)
+    await at('#next-role').click()
     assert.notEqual(await at('.bio h3').innerText(), role)
     await page.keyboard.press('Escape')
     await at('dialog').waitFor({ state: 'hidden' })
+    const expected = { mafia: 16, sheriff: 14, don: 15, doctor: 14, escort: 14, maniac: 13, civil: 23 }
+    const names = await at('.deck .card b').allTextContents()
+    const allCards = new Set()
     for (const btn of await at('.card').all()) {
       await btn.click()
+      const id = await btn.getAttribute('data-role')
+      const count = expected[id]
       assert.equal(await at('.bio h3').innerText(), await btn.locator('b').innerText())
+      const seen = await at('.bio').evaluate((modal, count) => {
+        const card = () => {
+          const { theme, cell } = modal.querySelector('.portrait').dataset
+          return [
+            theme,
+            cell,
+            modal.querySelector('h3').textContent,
+            modal.querySelector('.variants b').textContent,
+          ]
+        }
+        const list = [card()]
+        for (let n = 0; n < count; n++) {
+          modal.querySelector('#another-card').click()
+          list.push(card())
+        }
+        return list
+      }, count)
+      assert.deepEqual(seen.pop(), seen[0])
+      assert.equal(new Set(seen.map((c) => c[0])).size, 7)
+      for (const [i, [theme, cell, name, position]] of seen.entries()) {
+        assert.equal(name, seen[0][2])
+        assert.equal(position, i + 1 + ' / ' + count)
+        assert.ok(!allCards.has(theme + '-' + cell))
+        allCards.add(theme + '-' + cell)
+      }
       await at('.close').click()
     }
+    assert.equal(allCards.size, 109)
+    await at('.card').first().click()
+    for (const width of [320, 390, 620, 821, 1150]) {
+      await page.setViewportSize({ width, height: 790 })
+      for (const name of names) {
+        assert.equal(await at('.bio h3').textContent(), name)
+        assert.ok(
+          await at('.browse').evaluate((row) =>
+            [...row.children].every((b) => {
+              const r = b.getBoundingClientRect()
+              return (
+                b.clientWidth >= b.scrollWidth - 1 &&
+                r.left >= 0 &&
+                r.right <= innerWidth &&
+                r.bottom <= innerHeight &&
+                b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2))
+              )
+            }),
+          ),
+          width + 'px ' + name,
+        )
+        await at('#next-role').click()
+      }
+      assert.equal(await at('.bio h3').textContent(), names[0])
+    }
+    await at('.bio').evaluate((m) => {
+      for (let k = 0; k < 12; k++) m.querySelector('#another-card').click()
+    })
+    await at('#next-role').click()
+    assert.equal(await at('.photo .portrait').getAttribute('data-theme'), 'lebiga')
+    await at('.close').click()
+    await page.setViewportSize({ width: 1440, height: 900 })
     await at('.trailer').click()
     await at('video').waitFor()
     await page.waitForFunction(() => document.querySelector('video').readyState > 0)

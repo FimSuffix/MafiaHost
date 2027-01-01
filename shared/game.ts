@@ -5,7 +5,10 @@ import {
   nominationTaken,
   dealDisplayMs,
   type Highlight,
+  blocked,
+  canHear,
   canSee,
+  phaseSeats,
   mobPartners,
   canBuzz,
   speakingOrder,
@@ -221,30 +224,6 @@ function deal(randomInt: Draw, g: Game, s: Settings, manual = false) {
 function autoDeal(randomInt: Draw, g: Game, s: Settings) {
   g.draft = g.players.filter((p) => !p.role).map((p) => p.seat)
   for (const seat of g.draft) give(randomInt, g, s, player(g, seat))
-}
-function blocked(g: Game, seat: number, phase: Phase) {
-  return (
-    !g.meeting &&
-    phase !== 'ESCORT' &&
-    nightTurns.includes(phase) &&
-    Object.values(g.night.ESCORT ?? {}).includes(seat)
-  )
-}
-// The escort removes the right to act, never the role's place in the night.
-function phaseSeats(g: Game, phase = g.phase) {
-  return g.players
-    .filter(
-      (p) =>
-        alive(p) &&
-        (phase === 'VOTE' ||
-          (phase === 'MAFIA' && isMob(p.role)) ||
-          // Keep the check after an elimination so the phase order cannot reveal the maniac.
-          (phase === 'DOCTOR_CHECK' &&
-            p.role === 'doctor' &&
-            g.players.some((x) => x.role === 'maniac')) ||
-          (nights.includes(phase) && p.role?.toUpperCase() === phase)),
-    )
-    .map((p) => p.seat)
 }
 export function actors(g: Game, phase = g.phase) {
   return phaseSeats(g, phase).filter((seat) => !blocked(g, seat, phase))
@@ -1431,7 +1410,7 @@ export function project(g: Game, s: Settings, user: User, me: number, online: nu
       online: online.includes(p.seat),
       visible: canSee(g, me, p.seat),
       camera: cameraAllowed(g, p.seat, user === 'broadcast') && canSee(g, me, p.seat),
-      mic: talking(g, p.seat, user === 'broadcast') && canSee(g, me, p.seat),
+      mic: canHear(g, me, p.seat),
     })),
   } satisfies Omit<View, 'id' | 'codec' | 'undo' | 'redo'>
 }

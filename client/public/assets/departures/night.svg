@@ -8,14 +8,11 @@
     </pattern>
     <path id="roof" d="M0 90h65v64h58v53h42v-36h20v-13h35v13h19v63h70v-34h79v88h47v-51h55V133h30v-26h10V73h4v34h12v26h19v90h35v-70h40v247H0Z"/>
   </defs>
-  <style>#themed:target { display: none }</style>
-  <g id="themed">
-    <path fill="url(#sky)" d="M-36 0h712v400H-36z"/>
-    <circle fill="#ffc381" cx="443" cy="136" r="84"/>
-    <path fill="#a13c48" d="M640 98l-200 25 200-7zM211 162l226-5-90 9 180 6-230 5z"/>
-    <path fill="#46132c" d="M0 246l48-44h37v-82h66v48h50v-68h8V77h6V35h3v42h7v23h11v91h81v41h54v-44h36v-23h20v23h36v-37h89v131H0z"/>
-    <use href="#roof" fill="#200f20"/><use href="#roof" fill="url(#glow)" opacity=".66"/>
-  </g>
+  <path fill="url(#sky)" d="M-36 0h712v400H-36z"/>
+  <circle fill="#ffc381" cx="443" cy="136" r="84"/>
+  <path fill="#a13c48" d="M640 98l-200 25 200-7zM211 162l226-5-90 9 180 6-230 5z"/>
+  <path fill="#46132c" d="M0 246l48-44h37v-82h66v48h50v-68h8V77h6V35h3v42h7v23h11v91h81v41h54v-44h36v-23h20v23h36v-37h89v131H0z"/>
+  <use href="#roof" fill="#200f20"/><use href="#roof" fill="url(#glow)" opacity=".66"/>
   <path fill="#0b0912" d="M0 211h99v-10h51v92h38v-35h9v35h22v43h142v-18h66v-41h39v-21h20v21h62v-96h92v219H0z"/>
   <g fill="none" stroke="#0b0912" stroke-width="5">
     <path d="M52 211v-84h101v74m-90-75 26-40h31l25 40m-81 0v77m77-77v77m-77-44 77 40m0-40-77 40M0 123q300 269 640 50"/>
