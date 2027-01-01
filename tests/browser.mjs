@@ -107,7 +107,7 @@ try {
           Array.from(document.querySelectorAll('[data-seat] video')).filter(
             (x) => x.videoWidth > 0 && !x.hidden,
           ).length === n,
-        i === 0 ? 2 : 1,
+        i === 0 ? 2 : 0,
       ),
     ),
   )
@@ -116,12 +116,16 @@ try {
   await broadcast.locator('.introduction .role-portrait[data-role="don"]').waitFor()
   for (const [i, c] of clients.entries()) {
     assert.equal(await c.locator('.tile').count(), 5)
-    // One Don and no other mafia. The only other feed should be the host.
-    assert.equal(await count(c), i === 0 ? 2 : 1)
+    // Only the Don has a camera on. Only the Don may see the host at this point.
+    assert.equal(await c.locator('.presenter video').count(), i === 0 ? 1 : 0)
+    assert.equal(await count(c), i === 0 ? 2 : 0)
   }
   assert.equal(await clients[0].getByTitle('Заявити').count(), 1)
   assert.equal(await clients[1].getByTitle('Заявити').count(), 0)
   await panel.getByText(/Далі → Знайомство з шерифом/).click()
+  // The Don loses access when the sheriff takes over, while OBS retains the host.
+  await clients[0].locator('.presenter video').waitFor({ state: 'detached' })
+  await broadcast.waitForFunction(() => document.querySelector('.presenter video')?.videoWidth > 0)
   await panel.getByText('Почати день').click()
   // The Don also has a private night menu. Wait for this client to receive the public phase.
   await clients[0].locator('.phase').getByText('Обговорення', { exact: true }).waitFor()
